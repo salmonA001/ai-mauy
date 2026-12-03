@@ -12,6 +12,8 @@ npm run format     # Prettier
 
 ## Screens
 
+Routes live in the URL hash (`#/tutor`), so the build runs on any static host, from any path, without server rewrites.
+
 | Route                      | Purpose                                                                      |
 | -------------------------- | ---------------------------------------------------------------------------- |
 | `/welcome`                 | First run: focus subjects and weekly goal                                    |
@@ -41,4 +43,4 @@ e2e/                   Playwright flows
 - **Mascot.** `src/mascot/character.ts` builds Muay procedurally. A commissioned model can replace it as long as `buildCharacter()` returns the same `Rig` (head, arms, ahoge, face, dispose).
 - **Data.** `src/data/api.ts` simulates network latency over local data. Its functions are the seam for a real API.
 
-Student data, progress, chats and preferences persist in `localStorage` under `muay.*`.
+Student data, progress, chats and preferences persist in `localStorage` under `muay.*`. Where the browser blocks storage, the app still runs and simply forgets on reload.

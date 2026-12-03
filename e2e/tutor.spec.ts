@@ -26,7 +26,7 @@ test('a question from the dashboard opens a chat and streams the answer', async 
 
 test('an answer can be copied and regenerated', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/tutor');
+  await page.goto('/#/tutor');
   const input = page.getByRole('textbox', { name: 'ข้อความถึงหมวย' });
   await input.fill('ทำไมขว้างที่ 45 องศาถึงไกลที่สุด');
   await input.press('Enter');
@@ -47,7 +47,7 @@ test('an answer can be copied and regenerated', async ({ page, context }) => {
 });
 
 test('a reply can be stopped mid-stream', async ({ page }) => {
-  await page.goto('/tutor');
+  await page.goto('/#/tutor');
   const input = page.getByRole('textbox', { name: 'ข้อความถึงหมวย' });
   await input.fill('สรุปหลักของเลอชาเตอลิเอ');
   await input.press('Enter');
@@ -58,7 +58,7 @@ test('a reply can be stopped mid-stream', async ({ page }) => {
 });
 
 test('a photo of a problem can be attached and sent', async ({ page }) => {
-  await page.goto('/tutor');
+  await page.goto('/#/tutor');
   await page.locator('input[type="file"][accept="image/*"]').setInputFiles(IMAGE);
   await expect(page.getByRole('img', { name: 'problem.png' })).toBeVisible();
 
@@ -75,7 +75,7 @@ test('a photo of a problem can be attached and sent', async ({ page }) => {
 });
 
 test('subject and teaching mode can be chosen before asking', async ({ page }) => {
-  await page.goto('/tutor');
+  await page.goto('/#/tutor');
   await page.getByRole('button', { name: 'วิธีสอน: อธิบาย' }).click();
   await page.getByRole('menuitemradio', { name: /ฝึกโจทย์/ }).click();
   await expect(page.getByRole('button', { name: 'วิธีสอน: ฝึกโจทย์' })).toBeFocused();
@@ -86,7 +86,7 @@ test('subject and teaching mode can be chosen before asking', async ({ page }) =
 });
 
 test('a chat can be deleted from its menu', async ({ page }) => {
-  await page.goto('/tutor/seed-fib');
+  await page.goto('/#/tutor/seed-fib');
   await expect(
     page
       .getByRole('log', { name: 'บทสนทนา' })
@@ -97,6 +97,6 @@ test('a chat can be deleted from its menu', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'ลบแชทนี้' }).click();
 
   await expect(page).toHaveURL(/\/tutor$/);
-  await page.goto('/tutor/seed-fib');
+  await page.goto('/#/tutor/seed-fib');
   await expect(page.getByText('ไม่พบแชทนี้ อาจถูกลบไปแล้ว')).toBeVisible();
 });

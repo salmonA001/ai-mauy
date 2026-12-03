@@ -29,11 +29,11 @@ test('every section is reachable from the main menu without horizontal scrolling
 });
 
 test('a chat with wide formulas and code stays within the screen', async ({ page, isMobile }) => {
-  await page.goto('/tutor/seed-chain');
+  await page.goto('/#/tutor/seed-chain');
   await expect(page.getByRole('log', { name: 'บทสนทนา' }).locator('.katex-display').first()).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
-  await page.goto('/tutor/seed-fib');
+  await page.goto('/#/tutor/seed-fib');
   await expect(page.getByRole('button', { name: 'คัดลอกโค้ด' }).first()).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
@@ -47,7 +47,7 @@ test('a chat with wide formulas and code stays within the screen', async ({ page
 
 test('chat history opens as a sheet on small screens and lists past chats', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Desktop shows history in a fixed column');
-  await page.goto('/tutor');
+  await page.goto('/#/tutor');
   await page.getByRole('button', { name: 'ประวัติแชท' }).click();
   const sheet = page.getByRole('dialog', { name: 'ประวัติแชท' });
   await expect(sheet).toBeVisible();
@@ -67,8 +67,28 @@ test('the chosen theme applies immediately and survives a reload', async ({ page
 });
 
 test('unknown addresses show a way back home', async ({ page }) => {
-  await page.goto('/does-not-exist');
+  await page.goto('/#/does-not-exist');
   await expect(page.getByRole('heading', { name: 'ไม่พบหน้านี้' })).toBeVisible();
   await page.getByRole('link', { name: 'กลับหน้าหลัก' }).click();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('the app still starts where the browser blocks storage', async ({ browser }) => {
+  const page = await browser.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Storage is disabled', 'SecurityError');
+      },
+    });
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'เริ่มเรียนกับหมวย' })).toBeVisible();
+  await page.getByRole('button', { name: 'เริ่มเรียนกับหมวย' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /พิมพ์/ })).toBeVisible();
+  expect(errors).toEqual([]);
+  await page.close();
 });

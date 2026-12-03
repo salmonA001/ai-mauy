@@ -1,4 +1,4 @@
-import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router-dom';
+import { Navigate, Outlet, RouterProvider, createHashRouter } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { preferencesStore } from './data/preferences';
 import { useStore } from './lib/store';
@@ -14,7 +14,8 @@ function Boot() {
   return null;
 }
 
-const router = createBrowserRouter([
+/** Hash routes work on any static host, at any base path, without server rewrites. */
+const router = createHashRouter([
   {
     HydrateFallback: Boot,
     children: [
