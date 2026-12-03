@@ -1,0 +1,32 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--subject-color);
+}
+
+.math {
+  --subject-color: var(--subject-math);
+}
+.physics {
+  --subject-color: var(--subject-physics);
+}
+.chemistry {
+  --subject-color: var(--subject-chemistry);
+}
+.english {
+  --subject-color: var(--subject-english);
+}
+.computing {
+  --subject-color: var(--subject-computing);
+}

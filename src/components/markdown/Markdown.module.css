@@ -1,0 +1,228 @@
+.prose {
+  font-size: var(--text-md);
+  line-height: 1.75;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.prose > * + * {
+  margin-top: 0.85em;
+}
+
+.prose h1,
+.prose h2,
+.prose h3 {
+  margin-top: 1.6em;
+  font-size: var(--text-lg);
+}
+
+.prose h1:first-child,
+.prose h2:first-child,
+.prose h3:first-child {
+  margin-top: 0;
+}
+
+.prose strong {
+  font-weight: var(--weight-semibold);
+}
+
+.prose a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.4em;
+}
+
+.prose li + li {
+  margin-top: 0.3em;
+}
+
+.prose li::marker {
+  color: var(--color-text-tertiary);
+}
+
+.prose blockquote {
+  margin: 1em 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 2px solid var(--color-accent-line);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.prose blockquote p {
+  margin: 0;
+}
+
+.prose :not(pre) > code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
+.prose del {
+  color: var(--color-text-tertiary);
+}
+
+/* Tables */
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+}
+
+.prose th,
+.prose td {
+  padding: 8px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.prose th {
+  font-weight: var(--weight-medium);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-sunken);
+  white-space: nowrap;
+}
+
+.prose tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Math */
+.prose :global(.katex) {
+  font-size: 1.06em;
+}
+
+.prose :global(.katex-display) {
+  margin: 0;
+  padding: var(--space-2) 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Code blocks */
+.code {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-code-bg);
+  overflow: hidden;
+}
+
+.codeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 4px 0 14px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+.code pre {
+  margin: 0;
+  padding: 14px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  tab-size: 4;
+}
+
+.code pre code {
+  font-family: inherit;
+}
+
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.copy:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.copy svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Syntax colours, tuned to the palette */
+.code :global(.hljs-keyword),
+.code :global(.hljs-built_in),
+.code :global(.hljs-meta) {
+  color: #6458ae;
+}
+
+.code :global(.hljs-string) {
+  color: #3d7d5f;
+}
+
+.code :global(.hljs-number),
+.code :global(.hljs-literal) {
+  color: #b05e6b;
+}
+
+.code :global(.hljs-comment) {
+  color: var(--color-text-tertiary);
+  font-style: italic;
+}
+
+.code :global(.hljs-title),
+.code :global(.hljs-title.function_) {
+  color: #2f5f96;
+}
+
+.code :global(.hljs-params),
+.code :global(.hljs-type) {
+  color: #8a6a2f;
+}
+
+:global([data-theme='dark']) .code :global(.hljs-keyword),
+:global([data-theme='dark']) .code :global(.hljs-built_in),
+:global([data-theme='dark']) .code :global(.hljs-meta) {
+  color: #b4acec;
+}
+
+:global([data-theme='dark']) .code :global(.hljs-string) {
+  color: #8fd1ae;
+}
+
+:global([data-theme='dark']) .code :global(.hljs-number),
+:global([data-theme='dark']) .code :global(.hljs-literal) {
+  color: #e8a3ad;
+}
+
+:global([data-theme='dark']) .code :global(.hljs-title),
+:global([data-theme='dark']) .code :global(.hljs-title.function_) {
+  color: #8fb7e6;
+}
+
+:global([data-theme='dark']) .code :global(.hljs-params),
+:global([data-theme='dark']) .code :global(.hljs-type) {
+  color: #d9bd85;
+}

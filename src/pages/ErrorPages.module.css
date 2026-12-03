@@ -1,0 +1,24 @@
+.wrap {
+  display: grid;
+  place-items: center;
+  min-height: 70dvh;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.code {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-tertiary);
+}
+
+.title {
+  margin-top: var(--space-2);
+  font-size: var(--text-xl);
+}
+
+.body {
+  margin: var(--space-2) auto var(--space-6);
+  max-width: 380px;
+  color: var(--color-text-secondary);
+}

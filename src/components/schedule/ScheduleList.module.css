@@ -1,0 +1,131 @@
+.day + .day {
+  margin-top: var(--space-6);
+}
+
+.dayLabel {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.dayDate {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-tertiary);
+}
+
+.items {
+  list-style: none;
+  position: relative;
+}
+
+.item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px 12px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+/* Timeline rail */
+.item::before {
+  content: '';
+  position: absolute;
+  left: calc(48px + var(--space-3) + 5.5px);
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-border);
+}
+
+.item:first-child::before {
+  top: 18px;
+}
+
+.item:last-child::before {
+  bottom: calc(100% - 18px);
+}
+
+.item:only-child::before {
+  display: none;
+}
+
+.time {
+  padding-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+.dot {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  margin-top: 7px;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--color-bg);
+  background: var(--subject-color);
+  box-shadow: 0 0 0 1px var(--subject-color);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: var(--leading-snug);
+}
+
+.title {
+  font-weight: var(--weight-medium);
+  border-radius: var(--radius-sm);
+}
+
+a.title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--color-border-strong);
+}
+
+.meta {
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
+.soon {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-highlight-soft);
+  color: var(--color-highlight);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.past .title,
+.past .time {
+  color: var(--color-text-tertiary);
+}
+
+.past .dot {
+  background: var(--color-bg);
+}
+
+.math {
+  --subject-color: var(--subject-math);
+}
+.physics {
+  --subject-color: var(--subject-physics);
+}
+.chemistry {
+  --subject-color: var(--subject-chemistry);
+}
+.english {
+  --subject-color: var(--subject-english);
+}
+.computing {
+  --subject-color: var(--subject-computing);
+}

@@ -1,0 +1,256 @@
+.page {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.history {
+  min-height: 0;
+  border-right: 1px solid var(--color-border);
+}
+
+.chat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-bg);
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 60px;
+  flex: none;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.companion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-left: var(--space-1);
+}
+
+.avatar {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  overflow: hidden;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: var(--leading-snug);
+}
+
+.name {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+}
+
+.busy::before {
+  background: var(--color-accent);
+  animation: pulse 1s var(--ease-in-out) infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.headerTitle {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  margin-left: var(--space-1);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+/* Empty state */
+.empty {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) var(--space-6);
+}
+
+.emptyInner {
+  width: 100%;
+  max-width: 560px;
+  text-align: center;
+}
+
+.emptyMascot {
+  width: 200px;
+  height: 210px;
+  margin: 0 auto;
+}
+
+.emptyTitle {
+  margin-top: var(--space-2);
+  font-size: var(--text-2xl);
+  letter-spacing: -0.01em;
+}
+
+.emptyLead {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.suggestions {
+  list-style: none;
+  margin-top: var(--space-8);
+  border-top: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.suggestion {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.suggestion:hover {
+  background: var(--color-surface-hover);
+}
+
+.suggestionText {
+  flex: 1;
+  min-width: 0;
+}
+
+.suggestionMode {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+.suggestion > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-tertiary);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.suggestion:hover > svg {
+  transform: translate(2px, -2px);
+  color: var(--color-text);
+}
+
+/* Drop zone */
+.dropOverlay {
+  position: absolute;
+  inset: var(--space-3);
+  z-index: var(--z-sticky);
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--color-accent-line);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  color: var(--color-accent);
+  font-weight: var(--weight-medium);
+  pointer-events: none;
+  animation: fade 120ms var(--ease-out);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.missing {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.missing p {
+  margin-bottom: var(--space-4);
+}
+
+@media (max-width: 1199px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .header {
+    height: 56px;
+    padding: env(safe-area-inset-top) var(--space-2) 0;
+    box-sizing: content-box;
+  }
+
+  .empty {
+    justify-content: flex-start;
+    padding: var(--space-4) var(--space-4) var(--space-4);
+  }
+
+  .emptyMascot {
+    width: 150px;
+    height: 160px;
+  }
+
+  .emptyTitle {
+    font-size: var(--text-xl);
+  }
+
+  .suggestions {
+    margin-top: var(--space-5);
+  }
+
+  .suggestionMode {
+    display: none;
+  }
+}
