@@ -1,9 +1,8 @@
+import { levelGuidance, levelOf } from '../data/grades';
 import type { Profile } from '../data/types';
 import { getSample } from '../lib/claude';
 import { createPersistentStore } from '../lib/store';
 import { getPreset, type ExamPreset, type ExamPresetId } from './presets';
-
-const CHOICES = 5;
 
 export interface ExamQuestion {
   question: string;
@@ -35,35 +34,40 @@ export class InvalidExamError extends Error {
 }
 
 function examPrompt(preset: ExamPreset, profile: Profile): string {
+  const example = JSON.stringify({
+    questions: [{ question: '...', choices: Array(preset.choices).fill('...'), answer: 0, explanation: '...' }],
+  });
   return [
-    `ออกข้อสอบปรนัยแนว ${preset.title} ของระบบ TCAS สำหรับนักเรียนชั้น ${profile.grade} จำนวน ${preset.questionCount} ข้อ`,
+    `ออก${preset.brief} สำหรับนักเรียนชั้น ${profile.grade} จำนวน ${preset.questionCount} ข้อ`,
     `ขอบเขตเนื้อหา: ${preset.scope}`,
     'กติกา:',
-    `- แต่ละข้อมี ${CHOICES} ตัวเลือก และมีคำตอบที่ถูกเพียงข้อเดียว`,
-    '- ความยากใกล้เคียงข้อสอบจริง ไล่จากง่ายไปยาก และไม่ซ้ำหัวข้อกันเกินจำเป็น',
+    `- แต่ละข้อมี ${preset.choices} ตัวเลือก และมีคำตอบที่ถูกเพียงข้อเดียว`,
+    '- ความยากใกล้เคียงข้อสอบจริงของชั้นนี้ ไล่จากง่ายไปยาก และไม่ซ้ำหัวข้อกันเกินจำเป็น',
+    `- ${levelGuidance[levelOf(profile.grade)]}`,
     preset.english
       ? '- โจทย์และตัวเลือกเป็นภาษาอังกฤษ คำอธิบายเฉลยเป็นภาษาไทย'
       : '- โจทย์ ตัวเลือก และคำอธิบายเฉลยเป็นภาษาไทย คณิตศาสตร์และสูตรเขียนเป็น LaTeX ใน $...$',
     '- คำอธิบายเฉลยบอกวิธีคิดสั้น ๆ และเหตุผลที่ตัวเลือกอื่นผิดเมื่อจำเป็น',
     '- คิดคำตอบของทุกข้อให้ถูกต้องก่อนตอบ',
-    `ตอบเป็น JSON เท่านั้น ในรูปแบบ {"questions":[{"question":"...","choices":["...","...","...","...","..."],"answer":0,"explanation":"..."}]}`,
-    `โดย answer คือตำแหน่งของตัวเลือกที่ถูก นับจาก 0 ถึง ${CHOICES - 1}`,
+    `ตอบเป็น JSON เท่านั้น ในรูปแบบ ${example}`,
+    `โดย answer คือตำแหน่งของตัวเลือกที่ถูก นับจาก 0 ถึง ${preset.choices - 1}`,
   ].join('\n');
 }
 
-function parseQuestions(value: unknown, count: number): ExamQuestion[] {
+function parseQuestions(value: unknown, preset: ExamPreset): ExamQuestion[] {
   const questions = (value as { questions?: unknown } | null)?.questions;
-  if (!Array.isArray(questions) || questions.length !== count) throw new InvalidExamError(`expected ${count} questions`);
+  if (!Array.isArray(questions) || questions.length !== preset.questionCount)
+    throw new InvalidExamError(`expected ${preset.questionCount} questions`);
   return questions.map((q, i) => {
     const { question, choices, answer, explanation } = (q ?? {}) as Record<string, unknown>;
     const valid =
       typeof question === 'string' &&
       Array.isArray(choices) &&
-      choices.length === CHOICES &&
+      choices.length === preset.choices &&
       choices.every((c) => typeof c === 'string') &&
       Number.isInteger(answer) &&
       (answer as number) >= 0 &&
-      (answer as number) < CHOICES &&
+      (answer as number) < preset.choices &&
       typeof explanation === 'string';
     if (!valid) throw new InvalidExamError(`question ${i + 1} is malformed`);
     return { question, choices, answer, explanation } as ExamQuestion;
@@ -75,7 +79,7 @@ export async function generateExam(presetId: ExamPresetId, profile: Profile, sig
   const preset = getPreset(presetId);
   const sample = await getSample();
   const value = await sample.json(examPrompt(preset, profile), { cache: false, signal });
-  const questions = parseQuestions(value, preset.questionCount);
+  const questions = parseQuestions(value, preset);
   const exam: MockExam = {
     id: crypto.randomUUID(),
     presetId,

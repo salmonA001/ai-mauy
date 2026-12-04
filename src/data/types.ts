@@ -1,8 +1,12 @@
-export type SubjectId = 'math' | 'physics' | 'chemistry' | 'english' | 'computing';
+import type { Grade, Level } from './grades';
+
+export type SubjectId = 'math' | 'science' | 'physics' | 'chemistry' | 'english' | 'computing';
 
 export interface Subject {
   id: SubjectId;
   name: string;
+  /** The school levels that teach it. */
+  levels: Level[];
 }
 
 export interface LessonSection {
@@ -46,9 +50,6 @@ export interface StudySession {
   start: string;
   minutes: number;
 }
-
-export const grades = ['ม.4', 'ม.5', 'ม.6'] as const;
-export type Grade = (typeof grades)[number];
 
 /** What the student told Muay at welcome. */
 export interface Profile {

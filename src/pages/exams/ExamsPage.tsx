@@ -4,10 +4,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Page, PageHeader, Section } from '../../components/layout/Page';
 import { Button } from '../../components/ui/Button';
 import { SubjectMark } from '../../components/ui/SubjectMark';
+import { preparesForTcas } from '../../data/grades';
 import { useProfile } from '../../data/profile';
 import { daysUntil, nextTcasDate, officialLinks, tcasDates, type TcasDate } from '../../data/tcas';
 import { generateExam, InvalidExamError, mockExamsStore, scoreOf } from '../../exams/mockExams';
-import { examPresets, getPreset, type ExamPresetId } from '../../exams/presets';
+import { examPresetsFor, getPreset, type ExamPresetId } from '../../exams/presets';
 import { claudeStatusStore, describeClaudeError, isCancelled } from '../../lib/claude';
 import { cx } from '../../lib/cx';
 import { formatDay, formatRelative, formatShortDay, formatTime } from '../../lib/format';
@@ -15,7 +16,31 @@ import { useStore } from '../../lib/store';
 import styles from './Exams.module.css';
 
 export function ExamsPage() {
+  const { grade } = useProfile();
   const now = new Date();
+  const practice = (
+    <Section title="ข้อสอบจำลอง">
+      <MockExamPicker />
+    </Section>
+  );
+  const results = (
+    <Section title="ผลการทำข้อสอบ">
+      <PastExams />
+    </Section>
+  );
+
+  if (!preparesForTcas(grade)) {
+    return (
+      <Page>
+        <PageHeader title="เตรียมสอบ" description={`แบบทดสอบตามหลักสูตรชั้น ${grade}`} />
+        <div className={styles.columns}>
+          <div>{practice}</div>
+          <div>{results}</div>
+        </div>
+      </Page>
+    );
+  }
+
   const next = nextTcasDate(now);
   return (
     <Page>
@@ -23,12 +48,8 @@ export function ExamsPage() {
       {next && <Countdown date={next} now={now} />}
       <div className={styles.columns}>
         <div>
-          <Section title="ข้อสอบจำลอง">
-            <MockExamPicker />
-          </Section>
-          <Section title="ผลการทำข้อสอบ">
-            <PastExams />
-          </Section>
+          {practice}
+          {results}
         </div>
         <div>
           <Section title="ปฏิทิน TCAS70">
@@ -140,7 +161,9 @@ function MockExamPicker() {
   return (
     <>
       <p className={styles.lead}>
-        หมวยออกข้อสอบชุดใหม่ทุกครั้งด้วย Claude ตามแนวข้อสอบ A-Level จับเวลาและตรวจให้ทันที พร้อมเฉลยละเอียด ข้อสอบจริงของปีที่ผ่านมาอยู่ในลิงก์ทางการด้านข้าง
+        {preparesForTcas(profile.grade)
+          ? 'หมวยออกข้อสอบชุดใหม่ทุกครั้งด้วย Claude ตามแนวข้อสอบ A-Level จับเวลาและตรวจให้ทันที พร้อมเฉลยละเอียด ข้อสอบจริงของปีที่ผ่านมาอยู่ในลิงก์ทางการด้านข้าง'
+          : `หมวยออกแบบทดสอบชุดใหม่ทุกครั้งด้วย Claude ตามเนื้อหาชั้น ${profile.grade} จับเวลาและตรวจให้ทันที พร้อมเฉลยละเอียด`}
       </p>
       {claude.state === 'unavailable' && (
         <p className={styles.unavailable} role="status">
@@ -148,7 +171,7 @@ function MockExamPicker() {
         </p>
       )}
       <ul className={styles.presets}>
-        {examPresets.map((p) => {
+        {examPresetsFor(profile.grade).map((p) => {
           const busy = generating === p.id;
           return (
             <li key={p.id} className={styles.preset}>

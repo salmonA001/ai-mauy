@@ -5,8 +5,9 @@ import { Logo } from '../../components/Logo';
 import { Button } from '../../components/ui/Button';
 import { SubjectMark } from '../../components/ui/SubjectMark';
 import { profileStore } from '../../data/profile';
-import { subjects } from '../../data/subjects';
-import { grades, type Grade, type SubjectId } from '../../data/types';
+import { grades, type Grade } from '../../data/grades';
+import { subjectsFor } from '../../data/subjects';
+import type { SubjectId } from '../../data/types';
 import { Mascot, type Expression } from '../../mascot/Mascot';
 import styles from './Welcome.module.css';
 
@@ -29,6 +30,14 @@ export function WelcomePage() {
     return () => clearTimeout(timer);
   }, [expression]);
 
+  const offered = grade ? subjectsFor(grade) : [];
+
+  const chooseGrade = (g: Grade) => {
+    setGrade(g);
+    // A subject this grade does not teach cannot stay in focus
+    setFocus((f) => f.filter((id) => subjectsFor(g).some((s) => s.id === id)));
+  };
+
   const toggle = (id: SubjectId) => {
     const adding = !focus.includes(id);
     setFocus((f) => (adding ? [...f, id] : f.filter((s) => s !== id)));
@@ -38,16 +47,18 @@ export function WelcomePage() {
   const speech =
     name === ''
       ? 'บอกชื่อเล่นหมวยหน่อยนะ จะได้เรียกถูก'
-      : focus.length === 0
-        ? `ยินดีที่ได้รู้จัก ${name} เลือกวิชาที่อยากให้หมวยช่วยอย่างน้อยหนึ่งวิชานะ`
-        : `ได้เลย เทอมนี้เราจะโฟกัส${
-            focus.length > 2
-              ? ` ${focus.length} วิชา`
-              : subjects
-                  .filter((s) => focus.includes(s.id))
-                  .map((s) => s.name)
-                  .join('กับ')
-          }ด้วยกัน`;
+      : grade === null
+        ? `ยินดีที่ได้รู้จัก ${name} เรียนอยู่ชั้นไหนบอกหมวยหน่อยนะ`
+        : focus.length === 0
+          ? `ชั้น ${grade} เลือกวิชาที่อยากให้หมวยช่วยอย่างน้อยหนึ่งวิชานะ`
+          : `ได้เลย เทอมนี้เราจะโฟกัส${
+              focus.length > 2
+                ? ` ${focus.length} วิชา`
+                : offered
+                    .filter((s) => focus.includes(s.id))
+                    .map((s) => s.name)
+                    .join('กับ')
+            }ด้วยกัน`;
 
   return (
     <div className={styles.welcome}>
@@ -86,7 +97,7 @@ export function WelcomePage() {
 
           <fieldset className={styles.field}>
             <legend className={styles.legend}>ระดับชั้น</legend>
-            <div className={styles.segmented} role="radiogroup" aria-label="ระดับชั้น">
+            <div className={`${styles.segmented} ${styles.grades}`} role="radiogroup" aria-label="ระดับชั้น">
               {grades.map((g) => (
                 <button
                   key={g}
@@ -94,7 +105,7 @@ export function WelcomePage() {
                   role="radio"
                   aria-checked={grade === g}
                   className={styles.segment}
-                  onClick={() => setGrade(g)}
+                  onClick={() => chooseGrade(g)}
                 >
                   {g}
                 </button>
@@ -104,8 +115,9 @@ export function WelcomePage() {
 
           <fieldset className={styles.field}>
             <legend className={styles.legend}>วิชาที่อยากโฟกัส</legend>
+            {grade === null && <p className={styles.hint}>เลือกระดับชั้นก่อน หมวยจะแสดงวิชาที่เรียนในชั้นนั้น</p>}
             <div className={styles.chips}>
-              {subjects.map((s) => {
+              {offered.map((s) => {
                 const on = focus.includes(s.id);
                 return (
                   <button key={s.id} type="button" className={styles.chip} aria-pressed={on} onClick={() => toggle(s.id)}>

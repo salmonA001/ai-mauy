@@ -124,3 +124,6 @@
 .computing {
   --subject-color: var(--subject-computing);
 }
+.science {
+  --subject-color: var(--subject-science);
+}

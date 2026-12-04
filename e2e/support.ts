@@ -2,15 +2,13 @@ import { expect, type Page } from '@playwright/test';
 
 export const NICKNAME = 'ต้นข้าว';
 
-/** Starts the session as a student who has already finished welcome. */
-export async function onboard(page: Page) {
-  await page.addInitScript((nickname) => {
+/** Starts the session as a student who has already finished welcome: ม.5 focusing on maths and physics unless told otherwise. */
+export async function onboard(page: Page, student: { grade?: string; focusSubjects?: string[] } = {}) {
+  const profile = { nickname: NICKNAME, grade: 'ม.5', weeklyGoalHours: 6, focusSubjects: ['math', 'physics'], ...student };
+  await page.addInitScript((profile) => {
     if (localStorage.getItem('muay.profile') !== null) return;
-    localStorage.setItem(
-      'muay.profile',
-      JSON.stringify({ nickname, grade: 'ม.5', weeklyGoalHours: 6, focusSubjects: ['math', 'physics'] }),
-    );
-  }, NICKNAME);
+    localStorage.setItem('muay.profile', JSON.stringify(profile));
+  }, profile);
 }
 
 export interface ClaudeCall {
@@ -78,16 +76,31 @@ export async function fakeClaude(page: Page, options: { failFirst?: string } = {
       return { text, truncated: false, modelTierApplied: 'default' };
     }
 
+    // Answers whichever JSON the prompt asks for: a lesson, or an exam with the asked number of choices
     sample.json = async (input: string, options: Options = {}) => {
       calls.push({ input, images: 0, json: true });
       await wait(300, options.signal).catch(() => {
         throw { code: 'cancelled', message: 'cancelled' };
       });
       takeFailure();
+      if (input.includes('"sections"')) {
+        const topic = input.match(/เรื่อง "([^"]+)"/)![1];
+        return {
+          title: `รู้จัก${topic}`,
+          unit: 'หน่วยที่ 1',
+          summary: `${topic}ฉบับเข้าใจง่าย`,
+          minutes: 15,
+          sections: [
+            { title: `${topic}คืออะไร`, body: 'แบ่งพิซซ่าเป็น 4 ชิ้นเท่า ๆ กัน หนึ่งชิ้นคือ $\\frac{1}{4}$ ของถาด' },
+            { title: 'ลองคิดดู', body: 'ถ้ากิน 2 ชิ้น กินไปกี่ส่วนของถาด' },
+          ],
+        };
+      }
+      const choices = Number(input.match(/แต่ละข้อมี (\d) ตัวเลือก/)![1]);
       return {
         questions: Array.from({ length: 10 }, (_, i) => ({
           question: `ข้อที่ ${i + 1}: ถ้า $x = ${i}$ แล้ว $x + 1$ เท่ากับเท่าไร`,
-          choices: [0, 1, 2, 3, 4].map((c) => `$${i + c}$`),
+          choices: Array.from({ length: choices }, (_, c) => `$${i + c}$`),
           answer: 1,
           explanation: `แทนค่า $x = ${i}$ จะได้ $${i} + 1 = ${i + 1}$`,
         })),

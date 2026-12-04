@@ -7,6 +7,7 @@ import { Button, IconButton } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { Progress } from '../../components/ui/Progress';
 import { SubjectMark } from '../../components/ui/SubjectMark';
+import { preparesForTcas } from '../../data/grades';
 import { useProfile } from '../../data/profile';
 import { removeSession, sessionsStore } from '../../data/sessions';
 import { subjects } from '../../data/subjects';
@@ -44,7 +45,7 @@ export function SchedulePage() {
   );
 
   const week = sessions.filter((s) => new Date(s.start) >= weekStart && new Date(s.start) < weekEnd);
-  const exams = tcasDates.filter((d) => d.start < weekEnd && (d.end ?? d.start) >= weekStart);
+  const exams = preparesForTcas(profile.grade) ? tcasDates.filter((d) => d.start < weekEnd && (d.end ?? d.start) >= weekStart) : [];
   const totalMinutes = week.reduce((sum, s) => sum + s.minutes, 0);
   const bySubject = subjects
     .map((s) => ({ subject: s, minutes: week.filter((i) => i.subjectId === s.id).reduce((sum, i) => sum + i.minutes, 0) }))

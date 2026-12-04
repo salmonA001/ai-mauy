@@ -1,3 +1,5 @@
+import { levelOf, type Grade } from './grades';
+import { myLessonsStore } from './myLessons';
 import type { Lesson, LessonSection, SubjectId } from './types';
 
 const files = import.meta.glob('./lessons/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -155,14 +157,20 @@ const meta: LessonMeta[] = [
   },
 ];
 
-export const lessons: Lesson[] = meta.map((m) => ({ ...m, sections: sectionsFor(m.id) }));
+/** The lessons that ship with the app follow the ม.4–ม.6 curriculum. */
+const builtIn: Lesson[] = meta.map((m) => ({ ...m, sections: sectionsFor(m.id) }));
+
+/** What a student in this grade studies: the built-in lessons for ม.4–ม.6, then the lessons Claude wrote for them. */
+export function lessonsFor(grade: Grade): Lesson[] {
+  return [...(levelOf(grade) === 'upper' ? builtIn : []), ...myLessonsStore.get()];
+}
 
 export function getLesson(id: string): Lesson {
-  const lesson = lessons.find((l) => l.id === id);
+  const lesson = builtIn.find((l) => l.id === id) ?? myLessonsStore.get().find((l) => l.id === id);
   if (!lesson) throw new Error(`Unknown lesson: ${id}`);
   return lesson;
 }
 
-export function lessonsBySubject(subjectId: SubjectId): Lesson[] {
-  return lessons.filter((l) => l.subjectId === subjectId);
+export function lessonsBySubject(grade: Grade, subjectId: SubjectId): Lesson[] {
+  return lessonsFor(grade).filter((l) => l.subjectId === subjectId);
 }

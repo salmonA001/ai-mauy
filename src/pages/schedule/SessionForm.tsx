@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { dayKey } from '../../data/activity';
 import { addSession } from '../../data/sessions';
-import { subjects } from '../../data/subjects';
+import { useProfile } from '../../data/profile';
+import { subjectsFor } from '../../data/subjects';
 import type { SubjectId } from '../../data/types';
 import styles from './SessionForm.module.css';
 
@@ -14,6 +15,7 @@ function nextHour(now: Date): string {
 
 /** Plans one study session. Calls `onDone` after saving or cancelling. */
 export function SessionForm({ subjectId, onDone }: { subjectId: SubjectId; onDone: () => void }) {
+  const { grade } = useProfile();
   const now = new Date();
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState<SubjectId>(subjectId);
@@ -49,7 +51,7 @@ export function SessionForm({ subjectId, onDone }: { subjectId: SubjectId; onDon
       <label className={styles.field}>
         <span className={styles.label}>วิชา</span>
         <select className={styles.control} value={subject} onChange={(e) => setSubject(e.target.value as SubjectId)}>
-          {subjects.map((s) => (
+          {subjectsFor(grade).map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>

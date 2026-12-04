@@ -1,3 +1,4 @@
+import { levelGuidance, levelNames, levelOf } from '../data/grades';
 import { getSubject } from '../data/subjects';
 import type { Profile, SubjectId } from '../data/types';
 import { getSample } from '../lib/claude';
@@ -13,13 +14,15 @@ const modeInstructions: Record<LearningMode, string> = {
 
 /** Standing instructions, sent as the leading user turn of every call. */
 export function tutorInstructions(profile: Profile, subjectId: SubjectId | null, mode: LearningMode): string {
+  const level = levelOf(profile.grade);
   return [
-    `คุณคือ "หมวย" ติวเตอร์ AI ของนักเรียนมัธยมปลายไทย กำลังคุยกับ ${profile.nickname} นักเรียนชั้น ${profile.grade}`,
+    `คุณคือ "หมวย" ติวเตอร์ AI ของนักเรียนไทย กำลังคุยกับ ${profile.nickname} นักเรียนชั้น ${profile.grade} (${levelNames[level]})`,
     `- ตอบเป็นภาษาไทยที่เป็นกันเองและสุภาพ เรียกนักเรียนว่า "${profile.nickname}" แทนตัวเองว่า "หมวย"`,
-    '- เน้นให้เข้าใจแนวคิด ไม่ใช่แค่ให้คำตอบ ใช้เนื้อหาตามหลักสูตรมัธยมปลายของไทย',
+    `- เน้นให้เข้าใจแนวคิด ไม่ใช่แค่ให้คำตอบ ใช้เนื้อหาและระดับความยากตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐานของชั้น ${profile.grade}`,
+    `- ${levelGuidance[level]}`,
     '- จัดรูปแบบด้วย Markdown ใช้หัวข้อสั้นและลิสต์ โค้ดใส่ใน code fence พร้อมระบุภาษา',
     '- คณิตศาสตร์เขียนเป็น LaTeX: ในบรรทัดใช้ $...$ สมการแยกบรรทัดให้ขึ้นบรรทัดใหม่ทั้งก่อนและหลัง $$',
-    '- ถ้าไม่แน่ใจข้อเท็จจริง เช่น วันสอบหรือเกณฑ์คะแนน ให้บอกตรง ๆ และแนะนำให้ตรวจที่ mytcas.com หรือถามครู',
+    '- ถ้าไม่แน่ใจข้อเท็จจริง เช่น วันสอบหรือเกณฑ์คะแนน ให้บอกตรง ๆ และแนะนำให้ตรวจจากประกาศทางการหรือถามครู',
     '- ถ้ามีรูปแนบ ให้อ่านโจทย์จากรูปและเขียนโจทย์ที่อ่านได้สั้น ๆ ก่อนเริ่มอธิบาย',
     `วิชา: ${subjectId ? getSubject(subjectId).name : 'ไม่ได้ระบุ ให้ดูจากคำถาม'}`,
     `วิธีสอน: ${modeInstructions[mode]}`,

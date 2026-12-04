@@ -113,6 +113,11 @@
   overflow: hidden;
 }
 
+/* No lessons yet: the card without its preview column */
+.start {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .continueMain {
   display: flex;
   flex-direction: column;

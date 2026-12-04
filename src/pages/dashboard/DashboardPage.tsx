@@ -1,4 +1,4 @@
-import { ArrowUp, Flame, GraduationCap, MessagesSquare, Play } from 'lucide-react';
+import { ArrowUp, Flame, GraduationCap, MessagesSquare, PenLine, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LessonList, LessonRow } from '../../components/lessons/LessonRow';
@@ -10,7 +10,9 @@ import { Progress } from '../../components/ui/Progress';
 import { SubjectMark } from '../../components/ui/SubjectMark';
 import { fetchDashboard, type DashboardData, type SubjectProgress } from '../../data/api';
 import { daysUntil, type TcasDate } from '../../data/tcas';
+import type { Grade } from '../../data/grades';
 import type { LessonWithProgress } from '../../data/types';
+import { cx } from '../../lib/cx';
 import { formatDay, formatMinutes, greeting } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
 import { DashboardSkeleton } from './DashboardSkeleton';
@@ -47,7 +49,11 @@ function Dashboard({ data }: { data: DashboardData }) {
       </header>
 
       <Section title={data.resuming ? 'เรียนต่อจากครั้งก่อน' : 'บทเรียนถัดไป'}>
-        <ContinueLearning lesson={data.nextLesson} resuming={data.resuming} />
+        {data.nextLesson ? (
+          <ContinueLearning lesson={data.nextLesson} resuming={data.resuming} />
+        ) : (
+          <FirstLesson grade={data.profile.grade} />
+        )}
       </Section>
 
       <div className={styles.columns}>
@@ -167,6 +173,23 @@ function ContinueLearning({ lesson, resuming }: { lesson: LessonWithProgress; re
   );
 }
 
+function FirstLesson({ grade }: { grade: Grade }) {
+  return (
+    <article className={cx(styles.continue, styles.start)}>
+      <div className={styles.continueMain}>
+        <p className={styles.eyebrow}>ชั้น {grade}</p>
+        <h3 className={styles.lessonTitle}>เริ่มบทเรียนแรกกับหมวย</h3>
+        <p className={styles.lessonSummary}>บอกหมวยว่ากำลังเรียนเรื่องอะไรอยู่ หมวยจะเขียนบทเรียนให้ตามหลักสูตรชั้น {grade}</p>
+        <div className={styles.actions}>
+          <ButtonLink to="/lessons" state={{ write: true }} variant="primary" icon={<PenLine />}>
+            ให้หมวยเขียนบทเรียน
+          </ButtonLink>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 function SubjectProgressList({ subjects }: { subjects: SubjectProgress[] }) {
   return (
     <ul className={styles.subjects}>
@@ -176,7 +199,12 @@ function SubjectProgressList({ subjects }: { subjects: SubjectProgress[] }) {
             <SubjectMark subjectId={s.id} />
             {s.focus && <span className={styles.focus}>เน้น</span>}
           </span>
-          <Progress className={styles.subjectBar} value={s.lessonsDone / s.lessonsTotal} label={`ความก้าวหน้า ${s.name}`} tone="neutral" />
+          <Progress
+            className={styles.subjectBar}
+            value={s.lessonsTotal > 0 ? s.lessonsDone / s.lessonsTotal : 0}
+            label={`ความก้าวหน้า ${s.name}`}
+            tone="neutral"
+          />
           <span className={`${styles.subjectCount} tabular`}>
             {s.lessonsDone}/{s.lessonsTotal} บท
           </span>

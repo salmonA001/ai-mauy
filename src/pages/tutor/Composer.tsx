@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useRef, type ClipboardEvent, type KeyboardE
 import { IconButton } from '../../components/ui/Button';
 import { Menu, MenuLabel, MenuRadioItem, MenuSeparator } from '../../components/ui/Menu';
 import { SubjectMark } from '../../components/ui/SubjectMark';
-import { getSubject, subjects } from '../../data/subjects';
+import { useProfile } from '../../data/profile';
+import { getSubject, subjectsFor } from '../../data/subjects';
 import type { SubjectId } from '../../data/types';
 import { modeOrder, modes } from '../../tutor/modes';
 import type { LearningMode } from '../../tutor/types';
@@ -31,6 +32,7 @@ interface ComposerProps {
 }
 
 export function Composer({ draft, settings, onSettingsChange, onSend, onStop, replying, disabled, focusKey }: ComposerProps) {
+  const { grade } = useProfile();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -131,7 +133,7 @@ export function Composer({ draft, settings, onSettingsChange, onSend, onStop, re
                 ทุกวิชา
               </MenuRadioItem>
               <MenuSeparator />
-              {subjects.map((s) => (
+              {subjectsFor(grade).map((s) => (
                 <MenuRadioItem key={s.id} checked={settings.subjectId === s.id} onSelect={() => onSettingsChange({ subjectId: s.id })}>
                   <SubjectMark subjectId={s.id} />
                 </MenuRadioItem>

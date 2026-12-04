@@ -1,31 +1,50 @@
-import { Search } from 'lucide-react';
+import { PenLine, Search } from 'lucide-react';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { LessonList, LessonRow } from '../../components/lessons/LessonRow';
 import { Page, PageHeader } from '../../components/layout/Page';
+import { Button } from '../../components/ui/Button';
+import { Dialog } from '../../components/ui/Dialog';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { fetchLessons } from '../../data/api';
+import { useProfile } from '../../data/profile';
 import type { SubjectId } from '../../data/types';
 import { useAsync } from '../../lib/useAsync';
 import styles from './Lessons.module.css';
+import { LessonWriter } from './LessonWriter';
 
 export function LessonsPage() {
   const data = useAsync(fetchLessons, []);
+  const { grade } = useProfile();
+  const location = useLocation();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
+  // The dashboard can send the student here ready to write their first lesson
+  const [writing, setWriting] = useState((location.state as { write?: boolean } | null)?.write === true);
   const selected = params.get('subject') as SubjectId | null;
+  const description = `บทเรียนตามหลักสูตรชั้น ${grade}`;
 
-  const search = (
-    <label className={styles.search}>
-      <Search aria-hidden />
-      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาบทเรียน" aria-label="ค้นหาบทเรียน" />
-    </label>
+  const actions = (
+    <div className={styles.actions}>
+      <label className={styles.search}>
+        <Search aria-hidden />
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาบทเรียน" aria-label="ค้นหาบทเรียน" />
+      </label>
+      <Button variant="primary" icon={<PenLine />} onClick={() => setWriting(true)}>
+        ให้หมวยเขียนบทเรียน
+      </Button>
+    </div>
+  );
+  const writer = (
+    <Dialog open={writing} onClose={() => setWriting(false)} labelledBy="lesson-writer-title">
+      <LessonWriter onClose={() => setWriting(false)} />
+    </Dialog>
   );
 
   if (!data) {
     return (
       <Page>
-        <PageHeader title="บทเรียน" description="บทเรียนในหน่วยที่กำลังเรียนของแต่ละวิชา" actions={search} />
+        <PageHeader title="บทเรียน" description={description} actions={actions} />
         <div aria-busy="true">
           <Skeleton height={40} style={{ marginBottom: 32 }} />
           {[0, 1, 2, 3, 4].map((i) => (
@@ -49,9 +68,25 @@ export function LessonsPage() {
     ...data.subjects.map((s) => ({ id: s.id, label: s.name, count: s.lessonsTotal })),
   ];
 
+  if (data.lessons.length === 0) {
+    return (
+      <Page>
+        <PageHeader title="บทเรียน" description={description} actions={actions} />
+        <div className={styles.first}>
+          <h2 className={styles.firstTitle}>ยังไม่มีบทเรียนของชั้น {grade}</h2>
+          <p className={styles.firstBody}>บอกหมวยว่ากำลังเรียนเรื่องอะไรอยู่ หมวยจะเขียนบทเรียนให้ทีละส่วน พร้อมตัวอย่างและคำถามชวนคิด</p>
+          <Button variant="primary" icon={<PenLine />} onClick={() => setWriting(true)}>
+            เขียนบทเรียนแรก
+          </Button>
+        </div>
+        {writer}
+      </Page>
+    );
+  }
+
   return (
     <Page>
-      <PageHeader title="บทเรียน" description="บทเรียนในหน่วยที่กำลังเรียนของแต่ละวิชา" actions={search} />
+      <PageHeader title="บทเรียน" description={description} actions={actions} />
       <div className={styles.tabs} role="tablist" aria-label="กรองตามวิชา">
         {tabs.map((t) => (
           <button
@@ -86,6 +121,7 @@ export function LessonsPage() {
         </section>
       ))}
       {groups.length === 0 && <p className={styles.empty}>ไม่พบบทเรียนที่ตรงกับ “{query}”</p>}
+      {writer}
     </Page>
   );
 }

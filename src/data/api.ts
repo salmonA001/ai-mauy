@@ -1,9 +1,10 @@
 import { addDays, startOfWeek } from '../lib/format';
 import { activityStore, minutesBetween, streakDays } from './activity';
+import { preparesForTcas } from './grades';
 import { getProfile } from './profile';
 import { allLessonsWithProgress, withProgress } from './progress';
 import { sessionsStore } from './sessions';
-import { subjects } from './subjects';
+import { subjects, subjectsFor } from './subjects';
 import { nextTcasDate, type TcasDate } from './tcas';
 import type { LessonWithProgress, Profile, StudySession, Subject } from './types';
 
@@ -18,8 +19,8 @@ export interface DashboardData {
   weeklyGoalMinutes: number;
   minutesThisWeek: number;
   streakDays: number;
-  /** The lesson to pick up: one in progress, else the next one in a focus subject. */
-  nextLesson: LessonWithProgress;
+  /** The lesson to pick up: one in progress, else the next one in a focus subject. None before the student has lessons. */
+  nextLesson: LessonWithProgress | undefined;
   resuming: boolean;
   recent: LessonWithProgress[];
   subjects: SubjectProgress[];
@@ -28,9 +29,12 @@ export interface DashboardData {
 }
 
 function subjectProgress(): SubjectProgress[] {
-  const { focusSubjects } = getProfile();
+  const { grade, focusSubjects } = getProfile();
   const lessons = allLessonsWithProgress();
+  const offered = subjectsFor(grade);
+  // The grade's subjects, plus any the student kept lessons in from an earlier grade
   return subjects
+    .filter((s) => offered.includes(s) || lessons.some((l) => l.subjectId === s.id))
     .map((s) => {
       const own = lessons.filter((l) => l.subjectId === s.id);
       return {
@@ -65,14 +69,14 @@ export async function fetchDashboard(): Promise<DashboardData> {
     minutesThisWeek: minutesBetween(activity, startOfWeek(now), addDays(startOfWeek(now), 7)),
     streakDays: streakDays(activity, now),
     nextLesson,
-    resuming: nextLesson === inProgress,
-    recent: opened.filter((l) => l.id !== nextLesson.id).slice(0, 5),
+    resuming: nextLesson !== undefined && nextLesson === inProgress,
+    recent: opened.filter((l) => l.id !== nextLesson?.id).slice(0, 5),
     subjects: subjectProgress(),
     upcoming: sessionsStore
       .get()
       .filter((s) => new Date(s.start).getTime() + s.minutes * 60_000 > now.getTime())
       .slice(0, 5),
-    nextExam: nextTcasDate(now),
+    nextExam: preparesForTcas(profile.grade) ? nextTcasDate(now) : undefined,
   };
 }
 

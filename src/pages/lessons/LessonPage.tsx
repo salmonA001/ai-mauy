@@ -1,6 +1,6 @@
-import { ArrowRight, Check, ChevronRight, CircleCheck, Lock, MessagesSquare, RotateCcw } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight, CircleCheck, Lock, MessagesSquare, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Page } from '../../components/layout/Page';
 import { Markdown } from '../../components/markdown/Markdown';
 import { Button, ButtonLink } from '../../components/ui/Button';
@@ -10,9 +10,12 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { SubjectMark } from '../../components/ui/SubjectMark';
 import { fetchLesson } from '../../data/api';
 import { lessonsBySubject } from '../../data/lessons';
+import { isMyLesson, removeMyLesson } from '../../data/myLessons';
+import { useProfile } from '../../data/profile';
 import { completeSection, markOpened, progressStore, restartLesson, withProgress } from '../../data/progress';
 import { getSubject } from '../../data/subjects';
 import { useStudyTimer } from '../../data/useStudyTimer';
+import type { Grade } from '../../data/grades';
 import type { Lesson, LessonProgress, LessonWithProgress } from '../../data/types';
 import { useStore } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
@@ -29,13 +32,15 @@ export function LessonPage() {
   return <Page>{loaded ? <LessonReader lessonId={lessonId} /> : <LessonSkeleton />}</Page>;
 }
 
-function nextLessonAfter(lesson: Lesson, all: Record<string, LessonProgress>): LessonWithProgress | undefined {
-  const siblings = lessonsBySubject(lesson.subjectId).map((l) => withProgress(l.id, all));
+function nextLessonAfter(lesson: Lesson, grade: Grade, all: Record<string, LessonProgress>): LessonWithProgress | undefined {
+  const siblings = lessonsBySubject(grade, lesson.subjectId).map((l) => withProgress(l.id, all));
   const index = siblings.findIndex((l) => l.id === lesson.id);
   return [...siblings.slice(index + 1), ...siblings.slice(0, index)].find((l) => l.status !== 'completed');
 }
 
 function LessonReader({ lessonId }: { lessonId: string }) {
+  const { grade } = useProfile();
+  const navigate = useNavigate();
   const progressAll = useStore(progressStore);
   const lesson = withProgress(lessonId, progressAll);
   const subject = getSubject(lesson.subjectId);
@@ -46,7 +51,8 @@ function LessonReader({ lessonId }: { lessonId: string }) {
   const [celebrating, setCelebrating] = useState(false);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
   const scrollTo = useRef<number | null>(null);
-  const next = nextLessonAfter(lesson, progressAll);
+  const next = nextLessonAfter(lesson, grade, progressAll);
+  const siblings = lessonsBySubject(grade, lesson.subjectId);
 
   // After advancing, bring the newly opened section into view
   useEffect(() => {
@@ -68,11 +74,26 @@ function LessonReader({ lessonId }: { lessonId: string }) {
 
   return (
     <>
-      <nav className={styles.crumbs} aria-label="เส้นทาง">
-        <Link to="/lessons">บทเรียน</Link>
-        <ChevronRight aria-hidden />
-        <Link to={`/lessons?subject=${subject.id}`}>{subject.name}</Link>
-      </nav>
+      <div className={styles.top}>
+        <nav className={styles.crumbs} aria-label="เส้นทาง">
+          <Link to="/lessons">บทเรียน</Link>
+          <ChevronRight aria-hidden />
+          <Link to={`/lessons?subject=${subject.id}`}>{subject.name}</Link>
+        </nav>
+        {isMyLesson(lesson.id) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Trash2 />}
+            onClick={() => {
+              navigate('/lessons', { replace: true });
+              removeMyLesson(lesson.id);
+            }}
+          >
+            ลบบทเรียนนี้
+          </Button>
+        )}
+      </div>
 
       <div className={styles.layout}>
         <article>
@@ -184,8 +205,7 @@ function LessonReader({ lessonId }: { lessonId: string }) {
           </h2>
           <p className={styles.achievementBody}>
             ครบทั้ง {total} ส่วน ตอนนี้{subject.name}เรียนจบ{' '}
-            {lessonsBySubject(lesson.subjectId).filter((l) => withProgress(l.id, progressAll).status === 'completed').length} จาก{' '}
-            {lessonsBySubject(lesson.subjectId).length} บทเรียน
+            {siblings.filter((l) => withProgress(l.id, progressAll).status === 'completed').length} จาก {siblings.length} บทเรียน
           </p>
           <div className={styles.achievementActions}>
             {next ? (

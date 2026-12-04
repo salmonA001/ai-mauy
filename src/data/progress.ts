@@ -1,5 +1,6 @@
 import { createPersistentStore } from '../lib/store';
-import { getLesson, lessons } from './lessons';
+import { getLesson, lessonsFor } from './lessons';
+import { getProfile } from './profile';
 import type { LessonProgress, LessonWithProgress } from './types';
 
 export const progressStore = createPersistentStore<Record<string, LessonProgress>>('lessonProgress', {});
@@ -14,9 +15,10 @@ export function withProgress(lessonId: string, all = progressStore.get()): Lesso
   return { ...lesson, progress, ratio, status };
 }
 
+/** Every lesson of the student's grade, with how far they got. */
 export function allLessonsWithProgress(): LessonWithProgress[] {
   const all = progressStore.get();
-  return lessons.map((l) => withProgress(l.id, all));
+  return lessonsFor(getProfile().grade).map((l) => withProgress(l.id, all));
 }
 
 export function markOpened(lessonId: string): void {
