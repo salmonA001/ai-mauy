@@ -41,7 +41,9 @@ const components: Components = {
       </div>
     );
   },
+  // Answers come from Claude: only secure web links become links
   a({ href, children }) {
+    if (!href?.startsWith('https://')) return <span>{children}</span>;
     return (
       <a href={href} target="_blank" rel="noreferrer">
         {children}
