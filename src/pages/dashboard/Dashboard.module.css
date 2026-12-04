@@ -200,9 +200,7 @@
 .subject {
   display: grid;
   grid-template-columns: 160px minmax(0, 1fr) 72px;
-  grid-template-areas:
-    'name bar count'
-    'name current current';
+  grid-template-areas: 'name bar count';
   align-items: center;
   column-gap: var(--space-4);
   padding: var(--space-3) 0;
@@ -243,11 +241,57 @@
   text-align: right;
 }
 
-.subjectCurrent {
-  grid-area: current;
-  margin-top: 2px;
+.empty {
   font-size: var(--text-sm);
   color: var(--color-text-tertiary);
+}
+
+.empty a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Side column: exam countdown and schedule; sections space themselves */
+.side {
+  min-width: 0;
+}
+
+.exam {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.exam:hover {
+  border-color: var(--color-border-strong);
+}
+
+.exam > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-accent);
+}
+
+.examText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.examTitle {
+  font-weight: var(--weight-medium);
+}
+
+.examWhen {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 /* ── Responsive ───────────────────────────────────────── */
@@ -276,7 +320,7 @@
     max-height: 120px;
   }
 
-  .schedule {
+  .side {
     order: -1;
   }
 }
@@ -289,6 +333,10 @@
 
   .hello {
     font-size: var(--text-2xl);
+  }
+
+  .separator {
+    display: none;
   }
 
   .continue {
@@ -320,8 +368,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'name count'
-      'bar bar'
-      'current current';
+      'bar bar';
     row-gap: var(--space-2);
   }
 }

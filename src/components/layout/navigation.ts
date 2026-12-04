@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, House, MessagesSquare, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarDays, GraduationCap, House, MessagesSquare, type LucideIcon } from 'lucide-react';
 
 export interface NavItem {
   to: string;
@@ -12,4 +12,5 @@ export const navItems: NavItem[] = [
   { to: '/tutor', label: 'ติวเตอร์', icon: MessagesSquare },
   { to: '/lessons', label: 'บทเรียน', icon: BookOpen },
   { to: '/schedule', label: 'ตารางเรียน', icon: CalendarDays },
+  { to: '/exams', label: 'เตรียมสอบ', icon: GraduationCap },
 ];

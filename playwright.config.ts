@@ -6,6 +6,8 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:4173',
+    // Muay's students are in Thailand; TCAS dates are Bangkok dates
+    timezoneId: 'Asia/Bangkok',
   },
   webServer: {
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',

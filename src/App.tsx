@@ -1,12 +1,12 @@
 import { Navigate, Outlet, RouterProvider, createHashRouter } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
-import { preferencesStore } from './data/preferences';
+import { profileStore } from './data/profile';
 import { useStore } from './lib/store';
 import { NotFoundPage, RouteErrorPage } from './pages/ErrorPages';
 
 function OnboardingGate() {
-  const { onboarded } = useStore(preferencesStore);
-  return onboarded ? <Outlet /> : <Navigate to="/welcome" replace />;
+  const profile = useStore(profileStore);
+  return profile ? <Outlet /> : <Navigate to="/welcome" replace />;
 }
 
 /** Shown while the first lazy route loads: the page background, nothing more. */
@@ -68,6 +68,20 @@ const router = createHashRouter([
                     lazy: () =>
                       import('./pages/schedule/SchedulePage').then((m) => ({
                         Component: m.SchedulePage,
+                      })),
+                  },
+                  {
+                    path: 'exams',
+                    lazy: () =>
+                      import('./pages/exams/ExamsPage').then((m) => ({
+                        Component: m.ExamsPage,
+                      })),
+                  },
+                  {
+                    path: 'exams/:examId',
+                    lazy: () =>
+                      import('./pages/exams/MockExamPage').then((m) => ({
+                        Component: m.MockExamPage,
                       })),
                   },
                   { path: '*', element: <NotFoundPage /> },

@@ -12,6 +12,7 @@ import { fetchLesson } from '../../data/api';
 import { lessonsBySubject } from '../../data/lessons';
 import { completeSection, markOpened, progressStore, restartLesson, withProgress } from '../../data/progress';
 import { getSubject } from '../../data/subjects';
+import { useStudyTimer } from '../../data/useStudyTimer';
 import type { Lesson, LessonProgress, LessonWithProgress } from '../../data/types';
 import { useStore } from '../../lib/store';
 import { useAsync } from '../../lib/useAsync';
@@ -23,6 +24,7 @@ export function LessonPage() {
   const loaded = useAsync(() => fetchLesson(lessonId), [lessonId]);
 
   useEffect(() => markOpened(lessonId), [lessonId]);
+  useStudyTimer();
 
   return <Page>{loaded ? <LessonReader lessonId={lessonId} /> : <LessonSkeleton />}</Page>;
 }

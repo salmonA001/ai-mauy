@@ -3,10 +3,6 @@ export type SubjectId = 'math' | 'physics' | 'chemistry' | 'english' | 'computin
 export interface Subject {
   id: SubjectId;
   name: string;
-  course: string;
-  totalUnits: number;
-  completedUnits: number;
-  currentUnit: string;
 }
 
 export interface LessonSection {
@@ -41,30 +37,23 @@ export interface LessonWithProgress extends Lesson {
   ratio: number;
 }
 
-export type ScheduleKind = 'class' | 'practice' | 'review' | 'reading' | 'quiz';
-
-export interface ScheduleItem {
+/** A study session the student planned. */
+export interface StudySession {
   id: string;
   subjectId: SubjectId;
   title: string;
-  kind: ScheduleKind;
-  start: Date;
+  /** ISO date-time. */
+  start: string;
   minutes: number;
-  lessonId?: string;
 }
 
-export interface Student {
-  firstName: string;
-  lastName: string;
+export const grades = ['ม.4', 'ม.5', 'ม.6'] as const;
+export type Grade = (typeof grades)[number];
+
+/** What the student told Muay at welcome. */
+export interface Profile {
   nickname: string;
-  grade: string;
-  track: string;
-  streakDays: number;
-  minutesThisWeek: number;
-}
-
-export interface Preferences {
-  onboarded: boolean;
+  grade: Grade;
   weeklyGoalHours: number;
   focusSubjects: SubjectId[];
 }

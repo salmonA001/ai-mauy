@@ -3,10 +3,12 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ButtonLink } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import type { SubjectId } from '../../data/types';
+import { useStudyTimer } from '../../data/useStudyTimer';
+import { claudeStatusStore } from '../../lib/claude';
 import { useStore } from '../../lib/store';
 import { breakpoints, useMediaQuery } from '../../lib/useMediaQuery';
 import type { Expression } from '../../mascot/Mascot';
-import { activeReplyStore, ask, regenerate, stop } from '../../tutor/controller';
+import { activeReplyStore, ask, regenerate, retry, stop } from '../../tutor/controller';
 import { conversationsStore, createConversation, setConversationSettings } from '../../tutor/conversations';
 import { Composer, type TutorSettings } from './Composer';
 import { ConversationList } from './ConversationList';
@@ -27,6 +29,7 @@ export function TutorPage() {
   const location = useLocation();
   const conversations = useStore(conversationsStore);
   const reply = useStore(activeReplyStore);
+  const claude = useStore(claudeStatusStore);
   const isWide = useMediaQuery(breakpoints.wide);
   const isMobile = useMediaQuery(breakpoints.mobile);
   const draft = useDraft();
@@ -38,6 +41,7 @@ export function TutorPage() {
   const settings: TutorSettings = conversation ? { subjectId: conversation.subjectId, mode: conversation.mode } : newChatSettings;
   const replyingHere = reply !== null && reply.conversationId === conversation?.id;
   const expression = useCompanionExpression(conversation?.id, reply);
+  useStudyTimer();
 
   function changeSettings(patch: Partial<TutorSettings>) {
     if (conversation) setConversationSettings(conversation.id, patch);
@@ -78,7 +82,7 @@ export function TutorPage() {
     onDrop(e: DragEvent) {
       e.preventDefault();
       setDragging(false);
-      draft.addFiles(e.dataTransfer.files);
+      void draft.addFiles(e.dataTransfer.files);
     },
   };
 
@@ -107,9 +111,20 @@ export function TutorPage() {
             </div>
           </div>
         ) : conversation ? (
-          <Thread conversation={conversation} reply={reply} onRegenerate={() => void regenerate(conversation.id)} />
+          <Thread
+            conversation={conversation}
+            reply={reply}
+            onRegenerate={() => void regenerate(conversation.id)}
+            onRetry={() => void retry(conversation.id)}
+          />
         ) : (
           <EmptyState onPick={(s) => send(s.text, [], { subjectId: s.subjectId, mode: s.mode })} />
+        )}
+
+        {claude.state === 'unavailable' && (
+          <p className={styles.unavailable} role="status">
+            {claude.reason}
+          </p>
         )}
 
         {!(conversationId && !conversation) && (
@@ -123,6 +138,7 @@ export function TutorPage() {
             }}
             onStop={stop}
             replying={replyingHere}
+            disabled={claude.state === 'unavailable'}
             focusKey={conversation?.id ?? 'new'}
           />
         )}

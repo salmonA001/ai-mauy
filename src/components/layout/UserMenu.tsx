@@ -1,7 +1,6 @@
-import { Monitor, Moon, RotateCcw, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun, UserCog } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { preferencesStore } from '../../data/preferences';
-import { student } from '../../data/student';
+import { useProfile } from '../../data/profile';
 import { useStore } from '../../lib/store';
 import { themeStore, type ThemePreference } from '../../theme/theme';
 import { Menu, MenuItem, MenuLabel, MenuRadioItem, MenuSeparator } from '../ui/Menu';
@@ -13,7 +12,7 @@ const themes: { value: ThemePreference; label: string; icon: ReactNode }[] = [
   { value: 'system', label: 'ตามระบบ', icon: <Monitor /> },
 ];
 
-/** Account menu: theme and onboarding replay. `children` renders the trigger content. */
+/** Account menu: theme, and the welcome form to edit the profile. `children` renders the trigger content. */
 export function UserMenu({
   side = 'top',
   align = 'start',
@@ -26,6 +25,7 @@ export function UserMenu({
   children: ReactNode;
 }) {
   const theme = useStore(themeStore);
+  const profile = useProfile();
   const navigate = useNavigate();
 
   return (
@@ -34,7 +34,7 @@ export function UserMenu({
       side={side}
       align={align}
       trigger={(props) => (
-        <button type="button" className={triggerClassName} aria-label={`บัญชีของ ${student.firstName}`} {...props}>
+        <button type="button" className={triggerClassName} aria-label={`บัญชีของ ${profile.nickname}`} {...props}>
           {children}
         </button>
       )}
@@ -46,14 +46,8 @@ export function UserMenu({
         </MenuRadioItem>
       ))}
       <MenuSeparator />
-      <MenuItem
-        icon={<RotateCcw />}
-        onSelect={() => {
-          preferencesStore.set((p) => ({ ...p, onboarded: false }));
-          navigate('/welcome');
-        }}
-      >
-        ตั้งเป้าหมายการเรียนใหม่
+      <MenuItem icon={<UserCog />} onSelect={() => navigate('/welcome')}>
+        แก้ไขข้อมูลและเป้าหมาย
       </MenuItem>
     </Menu>
   );

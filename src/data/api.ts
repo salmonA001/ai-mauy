@@ -1,13 +1,11 @@
-import { addDays } from '../lib/format';
-import { preferencesStore } from './preferences';
+import { addDays, startOfWeek } from '../lib/format';
+import { activityStore, minutesBetween, streakDays } from './activity';
+import { getProfile } from './profile';
 import { allLessonsWithProgress, withProgress } from './progress';
-import { buildSchedule } from './schedule';
-import { student } from './student';
+import { sessionsStore } from './sessions';
 import { subjects } from './subjects';
-import type { LessonWithProgress, ScheduleItem, Student, Subject } from './types';
-
-/** Simulated network latency so loading states are exercised like a real backend. */
-const network = () => new Promise((resolve) => setTimeout(resolve, 260 + Math.random() * 240));
+import { nextTcasDate, type TcasDate } from './tcas';
+import type { LessonWithProgress, Profile, StudySession, Subject } from './types';
 
 export interface SubjectProgress extends Subject {
   focus: boolean;
@@ -16,16 +14,21 @@ export interface SubjectProgress extends Subject {
 }
 
 export interface DashboardData {
-  student: Student;
+  profile: Profile;
   weeklyGoalMinutes: number;
-  continueLesson: LessonWithProgress;
+  minutesThisWeek: number;
+  streakDays: number;
+  /** The lesson to pick up: one in progress, else the next one in a focus subject. */
+  nextLesson: LessonWithProgress;
+  resuming: boolean;
   recent: LessonWithProgress[];
   subjects: SubjectProgress[];
-  upcoming: ScheduleItem[];
+  upcoming: StudySession[];
+  nextExam: TcasDate | undefined;
 }
 
 function subjectProgress(): SubjectProgress[] {
-  const { focusSubjects } = preferencesStore.get();
+  const { focusSubjects } = getProfile();
   const lessons = allLessonsWithProgress();
   return subjects
     .map((s) => {
@@ -45,34 +48,38 @@ function byLastOpened(a: LessonWithProgress, b: LessonWithProgress) {
 }
 
 export async function fetchDashboard(): Promise<DashboardData> {
-  await network();
   const now = new Date();
+  const profile = getProfile();
+  const activity = activityStore.get();
   const lessons = allLessonsWithProgress();
   const opened = lessons.filter((l) => l.progress.lastOpenedAt).sort(byLastOpened);
-  const continueLesson = opened.find((l) => l.status === 'in-progress') ?? lessons.find((l) => l.status !== 'completed') ?? opened[0];
+  const inProgress = opened.find((l) => l.status === 'in-progress');
+  const nextLesson =
+    inProgress ??
+    lessons.find((l) => l.status === 'not-started' && profile.focusSubjects.includes(l.subjectId)) ??
+    lessons.find((l) => l.status === 'not-started') ??
+    opened[0];
   return {
-    student,
-    weeklyGoalMinutes: preferencesStore.get().weeklyGoalHours * 60,
-    continueLesson,
-    recent: opened.filter((l) => l.id !== continueLesson.id).slice(0, 5),
+    profile,
+    weeklyGoalMinutes: profile.weeklyGoalHours * 60,
+    minutesThisWeek: minutesBetween(activity, startOfWeek(now), addDays(startOfWeek(now), 7)),
+    streakDays: streakDays(activity, now),
+    nextLesson,
+    resuming: nextLesson === inProgress,
+    recent: opened.filter((l) => l.id !== nextLesson.id).slice(0, 5),
     subjects: subjectProgress(),
-    upcoming: buildSchedule(now)
-      .filter((item) => item.start > now && item.start < addDays(now, 3))
+    upcoming: sessionsStore
+      .get()
+      .filter((s) => new Date(s.start).getTime() + s.minutes * 60_000 > now.getTime())
       .slice(0, 5),
+    nextExam: nextTcasDate(now),
   };
 }
 
 export async function fetchLessons(): Promise<{ lessons: LessonWithProgress[]; subjects: SubjectProgress[] }> {
-  await network();
   return { lessons: allLessonsWithProgress(), subjects: subjectProgress() };
 }
 
 export async function fetchLesson(id: string): Promise<LessonWithProgress> {
-  await network();
   return withProgress(id);
-}
-
-export async function fetchSchedule(): Promise<ScheduleItem[]> {
-  await network();
-  return buildSchedule();
 }

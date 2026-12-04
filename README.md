@@ -1,6 +1,8 @@
 # Muay Tutor
 
-A Thai-first AI tutor for high-school students. Muay, a 3D anime companion, explains lessons, guides problems step by step and celebrates progress.
+A Thai-first AI tutor for high-school students. Muay, a 3D anime companion, explains lessons, guides problems step by step, sets timed mock exams and celebrates progress.
+
+Everything the student sees is real: answers and mock exams come from Claude, progress is what the student actually did, and exam dates come from the official TCAS site.
 
 ```bash
 npm install
@@ -16,11 +18,12 @@ Routes live in the URL hash (`#/tutor`), so the build runs on any static host, f
 
 | Route                      | Purpose                                                                      |
 | -------------------------- | ---------------------------------------------------------------------------- |
-| `/welcome`                 | First run: focus subjects and weekly goal                                    |
-| `/`                        | Dashboard: continue learning, schedule, recent lessons, subject progress     |
-| `/tutor/:id?`              | AI tutor chat: streaming, math, code, attachments, subject and mode, history |
+| `/welcome`                 | First run: nickname, grade, focus subjects and weekly goal                   |
+| `/`                        | Dashboard: study time, streak, next lesson, TCAS countdown, planned sessions |
+| `/tutor/:id?`              | AI tutor chat: streaming, math, code, images and text files, history         |
 | `/lessons`, `/lessons/:id` | Lesson library and the section-by-section reader                             |
-| `/schedule`                | Weekly study plan                                                            |
+| `/schedule`                | Study sessions the student plans, and TCAS dates in that week                |
+| `/exams`, `/exams/:id`     | TCAS70 calendar, official past papers, timed mock exams with explanations    |
 
 ## Structure
 
@@ -31,16 +34,24 @@ src/
   components/layout    sidebar, mobile bars, app shell
   components/markdown  Markdown with KaTeX and highlighted code
   mascot/              procedural three.js character (lazy-loaded)
-  tutor/               conversations, streaming controller, TutorService
-  data/                subjects, lessons (Markdown), progress, schedule
+  tutor/               conversations, streaming controller, the Claude tutor
+  exams/               mock exam presets, generation and scoring
+  data/                profile, lessons (Markdown), progress, study time, sessions, TCAS dates
+  lib/claude.ts        connection to Claude through the claude.ai artifact runtime
+  types/               the runtime's `window.claude` contract
   pages/               one folder per screen
 e2e/                   Playwright flows
 ```
 
-## Replacing the simulations
+## Where the data comes from
 
-- **AI replies.** `src/tutor/controller.ts` talks to a `TutorService` (`src/tutor/types.ts`). The current `mockTutor` streams prepared answers. A real backend implements `stream(request, onDelta, signal)` and replaces the one assignment in the controller.
+- **Answers and mock exams.** Claude, through the `sample` capability of a claude.ai artifact (`src/lib/claude.ts`). Calls run on the viewer's own Claude account, after they allow it. Outside a Claude viewer, `window.claude` does not exist: the tutor and mock exams say so and stay off. Nothing is canned.
+- **Progress.** Lesson sections the student completes, and minutes of active study on lessons, the tutor and mock exams: counted while the page is visible and the student has touched it within five minutes (`src/data/useStudyTimer.ts`). The streak is the run of days with any study.
+- **Exam dates.** `src/data/tcas.ts` lists only TCAS70 dates published on mytcas.com, each with its source page. The A-Level exam date could not be confirmed from the official site and is not shown. Past papers and answer keys are linked, not copied.
 - **Mascot.** `src/mascot/character.ts` builds Muay procedurally. A commissioned model can replace it as long as `buildCharacter()` returns the same `Rig` (head, arms, ahoge, face, dispose).
-- **Data.** `src/data/api.ts` simulates network latency over local data. Its functions are the seam for a real API.
 
-Student data, progress, chats and preferences persist in `localStorage` under `muay.*`. Where the browser blocks storage, the app still runs and simply forgets on reload.
+The profile, progress, chats, sessions and mock exams persist in `localStorage` under `muay.*`. Where the browser blocks storage, the app still runs and simply forgets on reload.
+
+## Testing
+
+Playwright runs in Bangkok time. `e2e/support.ts` stands in for the claude.ai runtime with a fake `window.claude` that follows the `sample` contract: streaming, stop, images, JSON and error codes.

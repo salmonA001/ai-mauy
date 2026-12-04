@@ -50,6 +50,32 @@
   grid-column: 1 / -1;
 }
 
+.exams {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
+.exam {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.exam svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
 .empty {
   padding: var(--space-12) 0;
   color: var(--color-text-tertiary);
@@ -69,6 +95,11 @@
 
 @media (max-width: 767px) {
   .weekNav {
+    flex-wrap: wrap;
     justify-content: space-between;
+  }
+
+  .weekNav > :last-child {
+    flex-basis: 100%;
   }
 }

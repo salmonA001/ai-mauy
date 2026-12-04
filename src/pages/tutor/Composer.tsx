@@ -7,6 +7,7 @@ import { getSubject, subjects } from '../../data/subjects';
 import type { SubjectId } from '../../data/types';
 import { modeOrder, modes } from '../../tutor/modes';
 import type { LearningMode } from '../../tutor/types';
+import { IMAGE_TYPES, TEXT_FILE_EXTENSIONS } from '../../tutor/attachments';
 import { AttachmentPreview } from './AttachmentPreview';
 import styles from './Composer.module.css';
 import type { Draft } from './useDraft';
@@ -23,13 +24,13 @@ interface ComposerProps {
   onSend: () => void;
   onStop: () => void;
   replying: boolean;
+  /** Claude can't answer here: sending is off. */
+  disabled: boolean;
   /** Changes when the conversation changes, to return focus to the input. */
   focusKey: string;
 }
 
-const FILE_TYPES = '.pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.py,.js,.ts,.java,.c,.cpp,.csv';
-
-export function Composer({ draft, settings, onSettingsChange, onSend, onStop, replying, focusKey }: ComposerProps) {
+export function Composer({ draft, settings, onSettingsChange, onSend, onStop, replying, disabled, focusKey }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -47,7 +48,7 @@ export function Composer({ draft, settings, onSettingsChange, onSend, onStop, re
   }, [focusKey]);
 
   const submit = () => {
-    if (draft.canSend && !replying) onSend();
+    if (draft.canSend && !replying && !disabled) onSend();
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -61,7 +62,7 @@ export function Composer({ draft, settings, onSettingsChange, onSend, onStop, re
     const files = Array.from(e.clipboardData.files);
     if (files.length > 0) {
       e.preventDefault();
-      draft.addFiles(files);
+      void draft.addFiles(files);
     }
   };
 
@@ -99,7 +100,7 @@ export function Composer({ draft, settings, onSettingsChange, onSend, onStop, re
             <IconButton label="แนบรูปภาพ" tooltip="top" onClick={() => imageInput.current!.click()}>
               <ImagePlus />
             </IconButton>
-            <IconButton label="แนบไฟล์" tooltip="top" onClick={() => fileInput.current!.click()}>
+            <IconButton label="แนบไฟล์ข้อความหรือโค้ด" tooltip="top" onClick={() => fileInput.current!.click()}>
               <Paperclip />
             </IconButton>
             <span className={styles.divider} aria-hidden />
@@ -171,7 +172,7 @@ export function Composer({ draft, settings, onSettingsChange, onSend, onStop, re
                 <span className={styles.stopIcon} />
               </button>
             ) : (
-              <button type="submit" className={styles.send} disabled={!draft.canSend} aria-label="ส่ง">
+              <button type="submit" className={styles.send} disabled={!draft.canSend || disabled} aria-label="ส่ง">
                 <ArrowUp aria-hidden />
               </button>
             )}
@@ -179,22 +180,22 @@ export function Composer({ draft, settings, onSettingsChange, onSend, onStop, re
           <input
             ref={imageInput}
             type="file"
-            accept="image/*"
+            accept={IMAGE_TYPES.join(',')}
             multiple
             hidden
             onChange={(e) => {
-              draft.addFiles(e.target.files!);
+              void draft.addFiles(Array.from(e.target.files!));
               e.target.value = '';
             }}
           />
           <input
             ref={fileInput}
             type="file"
-            accept={FILE_TYPES}
+            accept={TEXT_FILE_EXTENSIONS.join(',')}
             multiple
             hidden
             onChange={(e) => {
-              draft.addFiles(e.target.files!);
+              void draft.addFiles(Array.from(e.target.files!));
               e.target.value = '';
             }}
           />

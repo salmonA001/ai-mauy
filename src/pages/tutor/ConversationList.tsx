@@ -32,11 +32,6 @@ function group(conversations: Conversation[]) {
     .filter((g) => g.items.length > 0);
 }
 
-/** The chosen subject, or the one the tutor detected when the student left it on "all subjects". */
-function subjectOf(conversation: Conversation) {
-  return conversation.subjectId ?? conversation.messages.findLast((m) => m.role === 'assistant')?.subjectId ?? null;
-}
-
 function matches(conversation: Conversation, query: string) {
   const q = query.toLowerCase();
   return conversation.title.toLowerCase().includes(q) || conversation.messages.some((m) => m.content.toLowerCase().includes(q));
@@ -81,7 +76,7 @@ export function ConversationList({ activeId, onClose }: ConversationListProps) {
             <h3 className={styles.groupLabel}>{g.label}</h3>
             <ul className={styles.items}>
               {g.items.map((c) => {
-                const subjectId = subjectOf(c);
+                const { subjectId } = c;
                 return (
                   <li key={c.id} className={styles.item}>
                     <NavLink to={`/tutor/${c.id}`} className={styles.link} onClick={onClose}>

@@ -4,10 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { Logo } from '../../components/Logo';
 import { Button } from '../../components/ui/Button';
 import { SubjectMark } from '../../components/ui/SubjectMark';
-import { preferencesStore } from '../../data/preferences';
-import { student } from '../../data/student';
+import { profileStore } from '../../data/profile';
 import { subjects } from '../../data/subjects';
-import type { SubjectId } from '../../data/types';
+import { grades, type Grade, type SubjectId } from '../../data/types';
 import { Mascot, type Expression } from '../../mascot/Mascot';
 import styles from './Welcome.module.css';
 
@@ -15,9 +14,13 @@ const goals = [3, 6, 9, 12];
 
 export function WelcomePage() {
   const navigate = useNavigate();
-  const initial = preferencesStore.get();
-  const [focus, setFocus] = useState<SubjectId[]>(initial.focusSubjects);
-  const [goal, setGoal] = useState(initial.weeklyGoalHours);
+  const initial = profileStore.get();
+  const [nickname, setNickname] = useState(initial?.nickname ?? '');
+  const [grade, setGrade] = useState<Grade | null>(initial?.grade ?? null);
+  const [focus, setFocus] = useState<SubjectId[]>(initial?.focusSubjects ?? []);
+  const [goal, setGoal] = useState(initial?.weeklyGoalHours ?? 6);
+  const name = nickname.trim();
+  const complete = name !== '' && grade !== null && focus.length > 0;
   const [expression, setExpression] = useState<Expression>('wave');
 
   useEffect(() => {
@@ -33,16 +36,18 @@ export function WelcomePage() {
   };
 
   const speech =
-    focus.length === 0
-      ? 'เลือกวิชาที่อยากให้หมวยช่วยเป็นพิเศษอย่างน้อยหนึ่งวิชานะ'
-      : `ได้เลย เทอมนี้เราจะโฟกัส${
-          focus.length > 2
-            ? ` ${focus.length} วิชา`
-            : subjects
-                .filter((s) => focus.includes(s.id))
-                .map((s) => s.name)
-                .join('กับ')
-        }ด้วยกัน`;
+    name === ''
+      ? 'บอกชื่อเล่นหมวยหน่อยนะ จะได้เรียกถูก'
+      : focus.length === 0
+        ? `ยินดีที่ได้รู้จัก ${name} เลือกวิชาที่อยากให้หมวยช่วยอย่างน้อยหนึ่งวิชานะ`
+        : `ได้เลย เทอมนี้เราจะโฟกัส${
+            focus.length > 2
+              ? ` ${focus.length} วิชา`
+              : subjects
+                  .filter((s) => focus.includes(s.id))
+                  .map((s) => s.name)
+                  .join('กับ')
+          }ด้วยกัน`;
 
   return (
     <div className={styles.welcome}>
@@ -54,14 +59,48 @@ export function WelcomePage() {
           className={styles.form}
           onSubmit={(e) => {
             e.preventDefault();
-            preferencesStore.set({ onboarded: true, focusSubjects: focus, weeklyGoalHours: goal });
+            if (!complete) throw new Error('Welcome form submitted incomplete');
+            profileStore.set({ nickname: name, grade, focusSubjects: focus, weeklyGoalHours: goal });
             navigate('/', { replace: true });
           }}
         >
-          <h1 className={styles.title}>สวัสดี {student.nickname} ฉันชื่อหมวย</h1>
+          <h1 className={styles.title}>สวัสดี ฉันชื่อหมวย</h1>
           <p className={styles.lead}>
-            ติวเตอร์ที่ช่วยให้เข้าใจบทเรียนจริง ๆ ไม่ใช่แค่จำคำตอบ ก่อนเริ่ม <span className={styles.nowrap}>บอกหมวยหน่อย</span>ว่าเทอมนี้อยากโฟกัสอะไร
+            ติวเตอร์ที่ช่วยให้เข้าใจบทเรียนจริง ๆ ไม่ใช่แค่จำคำตอบ ก่อนเริ่ม <span className={styles.nowrap}>บอกหมวยหน่อย</span>ว่าเราคือใคร และอยากโฟกัสอะไร
           </p>
+
+          <div className={styles.field}>
+            <label className={styles.legend} htmlFor="nickname">
+              ชื่อเล่น
+            </label>
+            <input
+              id="nickname"
+              className={styles.input}
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              maxLength={30}
+              autoComplete="nickname"
+              placeholder="หมวยจะเรียกเราว่า…"
+            />
+          </div>
+
+          <fieldset className={styles.field}>
+            <legend className={styles.legend}>ระดับชั้น</legend>
+            <div className={styles.segmented} role="radiogroup" aria-label="ระดับชั้น">
+              {grades.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  role="radio"
+                  aria-checked={grade === g}
+                  className={styles.segment}
+                  onClick={() => setGrade(g)}
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
           <fieldset className={styles.field}>
             <legend className={styles.legend}>วิชาที่อยากโฟกัส</legend>
@@ -90,14 +129,11 @@ export function WelcomePage() {
             <p className={styles.hint}>ประมาณวันละ {Math.round((goal * 60) / 7)} นาที ปรับได้ภายหลังจากเมนูบัญชี</p>
           </fieldset>
 
-          <Button type="submit" variant="primary" size="lg" className={styles.submit} disabled={focus.length === 0}>
+          <Button type="submit" variant="primary" size="lg" className={styles.submit} disabled={!complete}>
             เริ่มเรียนกับหมวย
             <ArrowRight aria-hidden />
           </Button>
         </form>
-        <p className={styles.footer}>
-          {student.firstName} {student.lastName} · {student.grade} {student.track}
-        </p>
       </div>
 
       <div className={styles.stage}>

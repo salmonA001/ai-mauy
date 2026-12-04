@@ -1,6 +1,6 @@
-import { ArrowUp, Flame, MessagesSquare, Play } from 'lucide-react';
+import { ArrowUp, Flame, GraduationCap, MessagesSquare, Play } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { LessonList, LessonRow } from '../../components/lessons/LessonRow';
 import { Page, Section } from '../../components/layout/Page';
 import { Markdown } from '../../components/markdown/Markdown';
@@ -9,6 +9,7 @@ import { ButtonLink } from '../../components/ui/Button';
 import { Progress } from '../../components/ui/Progress';
 import { SubjectMark } from '../../components/ui/SubjectMark';
 import { fetchDashboard, type DashboardData, type SubjectProgress } from '../../data/api';
+import { daysUntil, type TcasDate } from '../../data/tcas';
 import type { LessonWithProgress } from '../../data/types';
 import { formatDay, formatMinutes, greeting } from '../../lib/format';
 import { useAsync } from '../../lib/useAsync';
@@ -21,7 +22,6 @@ export function DashboardPage() {
 }
 
 function Dashboard({ data }: { data: DashboardData }) {
-  const { student } = data;
   const now = new Date();
   return (
     <>
@@ -29,43 +29,60 @@ function Dashboard({ data }: { data: DashboardData }) {
         <div>
           <p className={styles.date}>{formatDay(now)}</p>
           <h1 className={styles.hello}>
-            {greeting(now)}, {student.nickname}
+            {greeting(now)}, {data.profile.nickname}
           </h1>
           <div className={styles.goal}>
             <span>
-              สัปดาห์นี้เรียนไป {formatMinutes(student.minutesThisWeek)} จากเป้า {formatMinutes(data.weeklyGoalMinutes)}
+              สัปดาห์นี้เรียนไป {formatMinutes(data.minutesThisWeek)} จากเป้า {formatMinutes(data.weeklyGoalMinutes)}
             </span>
-            <Progress className={styles.goalBar} value={student.minutesThisWeek / data.weeklyGoalMinutes} label="เป้าหมายรายสัปดาห์" />
+            <Progress className={styles.goalBar} value={data.minutesThisWeek / data.weeklyGoalMinutes} label="เป้าหมายรายสัปดาห์" />
             <span className={styles.separator} aria-hidden />
             <span className={styles.streak}>
               <Flame aria-hidden />
-              เรียนต่อเนื่อง {student.streakDays} วัน
+              {data.streakDays > 0 ? `เรียนต่อเนื่อง ${data.streakDays} วัน` : 'เริ่มนับวันเรียนต่อเนื่องได้วันนี้'}
             </span>
           </div>
         </div>
         <AskMuay />
       </header>
 
-      <Section title="เรียนต่อจากครั้งก่อน">
-        <ContinueLearning lesson={data.continueLesson} />
+      <Section title={data.resuming ? 'เรียนต่อจากครั้งก่อน' : 'บทเรียนถัดไป'}>
+        <ContinueLearning lesson={data.nextLesson} resuming={data.resuming} />
       </Section>
 
       <div className={styles.columns}>
         <div>
           <Section title="บทเรียนล่าสุด" action={{ to: '/lessons', label: 'บทเรียนทั้งหมด' }}>
-            <LessonList>
-              {data.recent.map((lesson) => (
-                <LessonRow key={lesson.id} lesson={lesson} trailing="opened" />
-              ))}
-            </LessonList>
+            {data.recent.length > 0 ? (
+              <LessonList>
+                {data.recent.map((lesson) => (
+                  <LessonRow key={lesson.id} lesson={lesson} trailing="opened" />
+                ))}
+              </LessonList>
+            ) : (
+              <p className={styles.empty}>บทเรียนที่เปิดอ่านจะแสดงที่นี่</p>
+            )}
           </Section>
           <Section title="ความก้าวหน้ารายวิชา">
             <SubjectProgressList subjects={data.subjects} />
           </Section>
         </div>
-        <Section title="ตารางเรียนถัดไป" action={{ to: '/schedule', label: 'ดูตาราง' }} className={styles.schedule}>
-          <ScheduleList items={data.upcoming} now={now} />
-        </Section>
+        <div className={styles.side}>
+          {data.nextExam && (
+            <Section title="TCAS70" action={{ to: '/exams', label: 'เตรียมสอบ' }}>
+              <ExamCountdown date={data.nextExam} now={now} />
+            </Section>
+          )}
+          <Section title="ตารางเรียนถัดไป" action={{ to: '/schedule', label: 'ดูตาราง' }}>
+            {data.upcoming.length > 0 ? (
+              <ScheduleList items={data.upcoming} now={now} />
+            ) : (
+              <p className={styles.empty}>
+                ยังไม่มีแผนการเรียน <Link to="/schedule">วางแผนในตารางเรียน</Link>
+              </p>
+            )}
+          </Section>
+        </div>
       </div>
     </>
   );
@@ -92,7 +109,20 @@ function AskMuay() {
   );
 }
 
-function ContinueLearning({ lesson }: { lesson: LessonWithProgress }) {
+function ExamCountdown({ date, now }: { date: TcasDate; now: Date }) {
+  const days = daysUntil(date.start, now);
+  return (
+    <Link to="/exams" className={styles.exam}>
+      <GraduationCap aria-hidden />
+      <span className={styles.examText}>
+        <span className={styles.examTitle}>{date.title}</span>
+        <span className={styles.examWhen}>{days > 0 ? `อีก ${days} วัน · ${formatDay(date.start)}` : 'วันนี้'}</span>
+      </span>
+    </Link>
+  );
+}
+
+function ContinueLearning({ lesson, resuming }: { lesson: LessonWithProgress; resuming: boolean }) {
   const total = lesson.sections.length;
   const done = lesson.progress.completedSections;
   const next = lesson.sections[Math.min(done, total - 1)];
@@ -116,7 +146,7 @@ function ContinueLearning({ lesson }: { lesson: LessonWithProgress }) {
         </div>
         <div className={styles.actions}>
           <ButtonLink to={`/lessons/${lesson.id}`} variant="primary" icon={<Play />}>
-            เรียนต่อ
+            {resuming ? 'เรียนต่อ' : 'เริ่มเรียน'}
           </ButtonLink>
           <ButtonLink
             to="/tutor"
@@ -146,11 +176,10 @@ function SubjectProgressList({ subjects }: { subjects: SubjectProgress[] }) {
             <SubjectMark subjectId={s.id} />
             {s.focus && <span className={styles.focus}>เน้น</span>}
           </span>
-          <Progress className={styles.subjectBar} value={s.completedUnits / s.totalUnits} label={`ความก้าวหน้า ${s.name}`} tone="neutral" />
+          <Progress className={styles.subjectBar} value={s.lessonsDone / s.lessonsTotal} label={`ความก้าวหน้า ${s.name}`} tone="neutral" />
           <span className={`${styles.subjectCount} tabular`}>
-            {s.completedUnits}/{s.totalUnits} หน่วย
+            {s.lessonsDone}/{s.lessonsTotal} บท
           </span>
-          <span className={styles.subjectCurrent}>กำลังเรียน: {s.currentUnit}</span>
         </li>
       ))}
     </ul>

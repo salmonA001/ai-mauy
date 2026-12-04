@@ -1,13 +1,18 @@
-import type { SubjectId } from '../data/types';
+import type { Profile, SubjectId } from '../data/types';
 
 export type LearningMode = 'explain' | 'guide' | 'practice' | 'summary';
 
-export interface Attachment {
+interface AttachmentBase {
   id: string;
-  kind: 'image' | 'file';
   name: string;
   size: number;
 }
+
+/** Images go to Claude with the message they were sent in; text files travel as their contents. */
+export type Attachment = (AttachmentBase & { kind: 'image' }) | (AttachmentBase & { kind: 'file'; text: string });
+
+/** How an assistant message ended: in full, stopped by the student, or cut at the length limit. */
+export type Ending = 'complete' | 'stopped' | 'truncated';
 
 export interface Message {
   id: string;
@@ -18,10 +23,7 @@ export interface Message {
   /** Subject and mode in effect when the message was sent. */
   subjectId: SubjectId | null;
   mode: LearningMode;
-  /** Assistant only: which phrasing of the answer this is (incremented by regenerate). */
-  variant: number;
-  /** Assistant only: the student stopped generation early. */
-  stopped: boolean;
+  ending: Ending;
 }
 
 export interface Conversation {
@@ -38,10 +40,10 @@ export interface TutorRequest {
   messages: Message[];
   subjectId: SubjectId | null;
   mode: LearningMode;
-  variant: number;
+  profile: Profile;
 }
 
-/** The boundary a real model backend implements. Resolves when the reply is complete. */
+/** The model boundary. `onText` receives the whole answer so far; resolves with the final text. */
 export interface TutorService {
-  stream(request: TutorRequest, onDelta: (text: string) => void, signal: AbortSignal): Promise<{ subjectId: SubjectId | null }>;
+  stream(request: TutorRequest, onText: (text: string) => void, signal: AbortSignal): Promise<{ text: string; truncated: boolean }>;
 }

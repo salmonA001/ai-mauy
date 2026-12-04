@@ -3,7 +3,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { CopyButton } from '../../components/markdown/CopyButton';
 import { Markdown } from '../../components/markdown/Markdown';
 import { SubjectMark } from '../../components/ui/SubjectMark';
-import type { ActiveReply } from '../../tutor/controller';
+import { useStore } from '../../lib/store';
+import { replyErrorStore, type ActiveReply } from '../../tutor/controller';
 import { modes } from '../../tutor/modes';
 import type { Conversation, Message } from '../../tutor/types';
 import { AttachmentPreview } from './AttachmentPreview';
@@ -13,10 +14,11 @@ interface ThreadProps {
   conversation: Conversation;
   reply: ActiveReply | null;
   onRegenerate: () => void;
+  onRetry: () => void;
 }
 
 /** The conversation, scrolled to follow new text unless the student has scrolled up to read. */
-export function Thread({ conversation, reply, onRegenerate }: ThreadProps) {
+export function Thread({ conversation, reply, onRegenerate, onRetry }: ThreadProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const [showJump, setShowJump] = useState(false);
@@ -41,6 +43,8 @@ export function Thread({ conversation, reply, onRegenerate }: ThreadProps) {
   };
 
   const replyHere = reply?.conversationId === conversation.id ? reply : null;
+  const error = useStore(replyErrorStore);
+  const errorHere = error?.conversationId === conversation.id ? error.message : null;
 
   return (
     <div ref={scrollRef} className={styles.scroll} onScroll={onScroll}>
@@ -70,6 +74,15 @@ export function Thread({ conversation, reply, onRegenerate }: ThreadProps) {
           <article className={styles.assistant}>
             <Markdown>{replyHere.content}</Markdown>
           </article>
+        )}
+        {errorHere && (
+          <div className={styles.error} role="alert">
+            <p>{errorHere}</p>
+            <button type="button" className={styles.action} onClick={onRetry}>
+              <RotateCcw aria-hidden />
+              ลองอีกครั้ง
+            </button>
+          </div>
         )}
       </div>
       {showJump && (
@@ -105,7 +118,8 @@ function AssistantMessage({ message, onRegenerate }: { message: Message; onRegen
   return (
     <article className={styles.assistant} aria-label="คำตอบจากหมวย">
       {message.content && <Markdown>{message.content}</Markdown>}
-      {message.stopped && <p className={styles.stopped}>{message.content ? 'หยุดตอบกลางคันแล้ว' : 'หยุดก่อนเริ่มตอบ'}</p>}
+      {message.ending === 'stopped' && <p className={styles.stopped}>{message.content ? 'หยุดตอบกลางคันแล้ว' : 'หยุดก่อนเริ่มตอบ'}</p>}
+      {message.ending === 'truncated' && <p className={styles.stopped}>คำตอบยาวเกินกำหนดจึงถูกตัดตอนท้าย ลองขอให้สรุปสั้นลง</p>}
       <footer className={styles.actions}>
         {message.content && <CopyButton text={message.content} className={styles.action} />}
         {onRegenerate && (

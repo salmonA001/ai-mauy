@@ -1,8 +1,9 @@
 import { ArrowUpRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { SubjectMark } from '../../components/ui/SubjectMark';
-import { student } from '../../data/student';
-import type { SubjectId } from '../../data/types';
+import { useProfile } from '../../data/profile';
+import { allLessonsWithProgress } from '../../data/progress';
+import type { Profile, SubjectId } from '../../data/types';
 import { greeting } from '../../lib/format';
 import { Mascot } from '../../mascot/Mascot';
 import { modes } from '../../tutor/modes';
@@ -15,16 +16,29 @@ export interface Suggestion {
   mode: LearningMode;
 }
 
-/** Drawn from what the student is studying this week. */
-const suggestions: Suggestion[] = [
-  { text: 'อธิบายกฎลูกโซ่อีกครั้ง พร้อมตัวอย่างที่ต่างจากในบทเรียน', subjectId: 'math', mode: 'explain' },
-  { text: 'ทำไมขว้างที่มุม 45° ถึงได้ระยะไกลที่สุด', subjectId: 'physics', mode: 'guide' },
-  { text: 'ขอโจทย์ Conditionals ให้ลองทำ 4 ข้อ', subjectId: 'english', mode: 'practice' },
-  { text: 'สรุปหลักของเลอชาเตอลิเอสั้น ๆ ก่อนสอบ', subjectId: 'chemistry', mode: 'summary' },
-];
+const prompts: Record<LearningMode, (title: string) => string> = {
+  explain: (title) => `อธิบายเรื่อง${title} พร้อมตัวอย่าง`,
+  guide: (title) => `พาคิดโจทย์เรื่อง${title} ทีละขั้น`,
+  practice: (title) => `ขอโจทย์เรื่อง${title} ให้ลองทำ 3 ข้อ`,
+  summary: (title) => `สรุปเรื่อง${title} สั้น ๆ สำหรับทบทวน`,
+};
+const modeCycle: LearningMode[] = ['explain', 'guide', 'practice', 'summary'];
+
+/** Lessons the student is in the middle of, then the next ones in their focus subjects. */
+function suggestionsFor(profile: Profile): Suggestion[] {
+  const lessons = allLessonsWithProgress();
+  const inProgress = lessons.filter((l) => l.status === 'in-progress');
+  const upNext = profile.focusSubjects.flatMap((id) => lessons.find((l) => l.subjectId === id && l.status === 'not-started') ?? []);
+  return [...inProgress, ...upNext].slice(0, 4).map((lesson, i) => {
+    const mode = modeCycle[i % modeCycle.length];
+    return { text: prompts[mode](lesson.title), subjectId: lesson.subjectId, mode };
+  });
+}
 
 export function EmptyState({ onPick }: { onPick: (s: Suggestion) => void }) {
   const [waving, setWaving] = useState(true);
+  const profile = useProfile();
+  const suggestions = suggestionsFor(profile);
 
   useEffect(() => {
     const timer = setTimeout(() => setWaving(false), 2600);
@@ -36,7 +50,7 @@ export function EmptyState({ onPick }: { onPick: (s: Suggestion) => void }) {
       <div className={styles.emptyInner}>
         <Mascot framing="portrait" expression={waving ? 'wave' : 'idle'} label="หมวยโบกมือทักทาย" className={styles.emptyMascot} />
         <h2 className={styles.emptyTitle}>
-          {greeting()}, {student.nickname}
+          {greeting()}, {profile.nickname}
         </h2>
         <p className={styles.emptyLead}>วันนี้อยากให้หมวยช่วยเรื่องไหน พิมพ์ถามได้เลย หรือเริ่มจากเรื่องที่กำลังเรียนอยู่</p>
         <ul className={styles.suggestions}>

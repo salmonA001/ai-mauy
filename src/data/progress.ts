@@ -2,24 +2,7 @@ import { createPersistentStore } from '../lib/store';
 import { getLesson, lessons } from './lessons';
 import type { LessonProgress, LessonWithProgress } from './types';
 
-const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
-
-/** Seed progress for the demo student, relative to first launch. */
-const seed: Record<string, LessonProgress> = {
-  'm-limit': { completedSections: 3, lastOpenedAt: hoursAgo(24 * 9), completedAt: hoursAgo(24 * 9) },
-  'm-continuity': { completedSections: 2, lastOpenedAt: hoursAgo(24 * 6), completedAt: hoursAgo(24 * 6) },
-  'm-derivative': { completedSections: 3, lastOpenedAt: hoursAgo(24 * 3), completedAt: hoursAgo(24 * 3) },
-  'm-chain': { completedSections: 2, lastOpenedAt: hoursAgo(3), completedAt: null },
-  'p-projectile': { completedSections: 1, lastOpenedAt: hoursAgo(22), completedAt: null },
-  'c-equilibrium': { completedSections: 3, lastOpenedAt: hoursAgo(24 * 4), completedAt: hoursAgo(24 * 4) },
-  'c-lechatelier': { completedSections: 1, lastOpenedAt: hoursAgo(48), completedAt: null },
-  'e-perfect': { completedSections: 2, lastOpenedAt: hoursAgo(24 * 5), completedAt: hoursAgo(24 * 5) },
-  'e-conditionals': { completedSections: 2, lastOpenedAt: hoursAgo(27), completedAt: null },
-  'cs-recursion': { completedSections: 1, lastOpenedAt: hoursAgo(52), completedAt: null },
-  'cs-bigo': { completedSections: 2, lastOpenedAt: hoursAgo(24 * 8), completedAt: hoursAgo(24 * 8) },
-};
-
-export const progressStore = createPersistentStore<Record<string, LessonProgress>>('progress', seed);
+export const progressStore = createPersistentStore<Record<string, LessonProgress>>('lessonProgress', {});
 
 const empty: LessonProgress = { completedSections: 0, lastOpenedAt: null, completedAt: null };
 

@@ -1,9 +1,8 @@
 import type { SubjectId } from '../data/types';
 import { createPersistentStore } from '../lib/store';
-import { seedConversations } from './seed';
 import type { Conversation, LearningMode, Message } from './types';
 
-export const conversationsStore = createPersistentStore<Conversation[]>('conversations', seedConversations());
+export const conversationsStore = createPersistentStore<Conversation[]>('chats', []);
 
 export const uid = () => crypto.randomUUID();
 

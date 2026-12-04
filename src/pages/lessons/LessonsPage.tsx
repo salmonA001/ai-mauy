@@ -75,7 +75,7 @@ export function LessonsPage() {
               {subject.name}
             </h2>
             <span className={styles.groupMeta}>
-              {subject.course} · เรียนจบ {subject.lessonsDone} จาก {subject.lessonsTotal} บทเรียน
+              เรียนจบ {subject.lessonsDone} จาก {subject.lessonsTotal} บทเรียน
             </span>
           </div>
           <LessonList>

@@ -2,4 +2,5 @@ dist
 node_modules
 package-lock.json
 src/data/lessons/*.md
-src/tutor/replies/*.md
+# The claude.ai runtime contract, copied as published
+src/types

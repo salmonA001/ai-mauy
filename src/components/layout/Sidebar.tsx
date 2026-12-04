@@ -1,6 +1,6 @@
 import { PanelLeftClose, PanelLeftOpen, SquarePen } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
-import { student } from '../../data/student';
+import { useProfile } from '../../data/profile';
 import { cx } from '../../lib/cx';
 import { Logo } from '../Logo';
 import { Avatar } from '../ui/Avatar';
@@ -16,6 +16,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ rail, onToggle }: SidebarProps) {
+  const profile = useProfile();
   const tip = (label: string) => (rail ? { 'data-tooltip': label, 'data-tooltip-side': 'right' } : {});
 
   return (
@@ -47,15 +48,11 @@ export function Sidebar({ rail, onToggle }: SidebarProps) {
           </IconButton>
         )}
         <UserMenu triggerClassName={styles.account}>
-          <Avatar name={student.firstName} />
+          <Avatar name={profile.nickname} />
           {!rail && (
             <span className={styles.accountText}>
-              <span className={styles.accountName}>
-                {student.firstName} {student.lastName}
-              </span>
-              <span className={styles.accountMeta}>
-                {student.grade} · {student.track}
-              </span>
+              <span className={styles.accountName}>{profile.nickname}</span>
+              <span className={styles.accountMeta}>{profile.grade}</span>
             </span>
           )}
         </UserMenu>
